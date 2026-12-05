@@ -51,6 +51,9 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
+        with:
+          # The legacy `tools` package in v3's defaults is no longer available.
+          packages: 'platform-tools'
       - name: Generate native Android project
         run: |
           pnpm exec expo prebuild --platform android --no-install --template expo-template-bare-minimum@56.0.38
