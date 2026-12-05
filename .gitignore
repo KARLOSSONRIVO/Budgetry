@@ -1,0 +1,9 @@
+node_modules/
+.expo/
+.pnpm-store/
+.pnpm-cache/
+.npm-cache/
+.qa/
+.reference-contact.png
+dist/
+expo-env.d.ts
