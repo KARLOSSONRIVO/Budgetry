@@ -1,0 +1,22 @@
+def keystorePath = System.getenv('BUDGETRY_KEYSTORE_PATH')
+def keystorePassword = System.getenv('BUDGETRY_KEYSTORE_PASSWORD')
+if (!keystorePath || !keystorePassword) {
+    throw new GradleException('Budgetry release signing requires a keystore path and password.')
+}
+
+android {
+    signingConfigs {
+        budgetryRelease {
+            storeFile file(keystorePath)
+            storeType 'PKCS12'
+            storePassword keystorePassword
+            keyAlias 'budgetry'
+            keyPassword keystorePassword
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.budgetryRelease
+        }
+    }
+}

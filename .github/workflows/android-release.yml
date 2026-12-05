@@ -1,0 +1,108 @@
+name: Android release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      RELEASE_TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify release version and tag
+        run: |
+          test "$GITHUB_REF_TYPE" = tag || { echo 'Select a version tag in Run workflow.'; exit 1; }
+          node scripts/version.mjs check "$RELEASE_TAG"
+      - name: Verify signing secrets
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE" && test -n "$PASSWORD" || {
+            echo 'Configure ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD in repository Actions secrets.'
+            exit 1
+          }
+      - uses: pnpm/action-setup@v4
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Check source
+        run: |
+          pnpm typecheck
+          pnpm lint
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Generate native Android project
+        run: |
+          pnpm exec expo prebuild --platform android --no-install --template expo-template-bare-minimum@56.0.38
+          printf '\napply from: rootProject.file("../scripts/android-signing.gradle")\n' >> android/app/build.gradle
+      - name: Build signed APK
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          BUDGETRY_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          export BUDGETRY_KEYSTORE_PATH="$RUNNER_TEMP/budgetry-release.p12"
+          trap 'rm -f "$BUDGETRY_KEYSTORE_PATH"' EXIT
+          printf '%s' "$KEYSTORE" | base64 --decode > "$BUDGETRY_KEYSTORE_PATH"
+          chmod 600 "$BUDGETRY_KEYSTORE_PATH"
+          cd android
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --no-daemon
+      - name: Prepare download and checksum
+        run: |
+          mkdir -p release-artifacts
+          cp android/app/build/outputs/apk/release/app-release.apk "release-artifacts/Budgetry-$RELEASE_TAG-android.apk"
+          cd release-artifacts
+          sha256sum "Budgetry-$RELEASE_TAG-android.apk" > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Budgetry-${{ github.ref_name }}-android
+          path: release-artifacts/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Budgetry-${{ github.ref_name }}-android
+          path: release-artifacts
+      - name: Publish GitHub release
+        run: |
+          cat > notes.md <<'NOTES'
+          Download the Android APK below and open it on your phone. Allow installation from your browser or file manager when Android asks.
+
+          Install future Budgetry updates over the existing app to keep your local records. SHA256SUMS.txt contains the APK checksum.
+
+          iOS distribution through TestFlight or registered-device signing requires Apple setup. An iOS download is pending.
+          NOTES
+          prerelease=()
+          if [[ "$RELEASE_TAG" == v0.* ]]; then prerelease=(--prerelease); fi
+          gh release create "$RELEASE_TAG" release-artifacts/* \
+            --verify-tag --title "Budgetry $RELEASE_TAG" --notes-file notes.md "${prerelease[@]}"

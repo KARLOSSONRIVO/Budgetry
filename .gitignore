@@ -7,3 +7,14 @@ node_modules/
 .reference-contact.png
 dist/
 expo-env.d.ts
+.signing/
+android/
+ios/
+release-artifacts/
+credentials.json
+*.keystore
+*.jks
+*.p12
+*.p8
+*.mobileprovision
+RELEASES.md

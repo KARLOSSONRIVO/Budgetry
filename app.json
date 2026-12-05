@@ -8,9 +8,10 @@
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
     "platforms": ["ios", "android"],
-    "ios": { "bundleIdentifier": "com.budgettracking.app", "supportsTablet": true },
+    "ios": { "bundleIdentifier": "com.budgettracking.app", "supportsTablet": true, "buildNumber": "1000" },
     "android": {
       "package": "com.budgettracking.app",
+      "versionCode": 1000,
       "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "backgroundColor": "#115B47" }
     },
     "plugins": ["expo-router"]
