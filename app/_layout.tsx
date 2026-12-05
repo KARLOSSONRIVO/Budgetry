@@ -30,7 +30,7 @@ export default function RootLayout() {
     {records ? <LedgerProvider initial={records}>
       <ThemeProvider initialChoice={records.theme}><Routes /></ThemeProvider>
     </LedgerProvider> : <ThemeProvider>
-      {failed || showLoading ? <Screen title="Budget Tracking">
+      {failed || showLoading ? <Screen title="Budgetry">
         {failed ? <EmptyState icon="alert-circle" title="Records couldn’t load"
           message="Try opening your local records again." action="Try again" onPress={() => {
             setFailed(false);

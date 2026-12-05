@@ -93,7 +93,7 @@ export async function encryptBackup(records: LocalRecords, password: string) {
 export async function decryptBackup(file: string, password: string) {
   if (file.length > maximumBackupBytes) throw new Error('This backup file is too large.');
   let envelope: unknown;
-  try { envelope = JSON.parse(file); } catch { throw new Error('Choose a valid Budget Tracking backup file.'); }
+  try { envelope = JSON.parse(file); } catch { throw new Error('Choose a valid Budgetry backup file.'); }
   if (!isObject(envelope) || envelope.format !== format || envelope.version !== formatVersion) {
     throw new Error('This backup format is incompatible.');
   }
