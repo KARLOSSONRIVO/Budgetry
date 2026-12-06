@@ -1,11 +1,12 @@
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 import { randomUUID } from 'expo-crypto';
 import {
-  budgetAt, cadenceRange, categoryStyles, dayAfter, manilaDate, maxAmount, type Budget, type BudgetRule,
-  type Category, type DraftExpense, type Expense, type ThemeChoice, type WeekStart,
+  budgetAt, cadenceRange, categoryColors, categoryStyles, dayAfter, manilaDate, maxAmount, type Budget, type BudgetRule,
+  type Category, type CategoryColor, type DraftExpense, type Expense, type ThemeChoice, type WeekStart,
 } from './model';
+import { missingDefaultCategories } from './defaultCategories';
 
-export const schemaVersion = 1;
+export const schemaVersion = 2;
 export type LocalRecords = {
   expenses: Expense[];
   categories: Category[];
@@ -20,6 +21,7 @@ const schema = `
     id TEXT PRIMARY KEY NOT NULL,
     label TEXT NOT NULL CHECK(length(trim(label)) BETWEEN 1 AND 50),
     style TEXT NOT NULL CHECK(style IN ('groceries', 'dining', 'transport', 'home', 'other')),
+    color TEXT CHECK(color IS NULL OR color IN ('green', 'leaf', 'mint', 'gold', 'blue', 'purple', 'rose', 'orange', 'red', 'gray')),
     archived INTEGER NOT NULL DEFAULT 0 CHECK(archived IN (0, 1)),
     createdAt TEXT NOT NULL,
     updatedAt TEXT NOT NULL
@@ -62,9 +64,24 @@ async function openLedger() {
     const version = (await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))?.user_version;
     if (version === 0) {
       await db.withTransactionAsync(() => db.execAsync(schema + `PRAGMA user_version = ${schemaVersion};`));
+    } else if (version === 1) {
+      await db.withTransactionAsync(() => db.execAsync(`ALTER TABLE categories ADD COLUMN color TEXT
+        CHECK(color IS NULL OR color IN ('green', 'leaf', 'mint', 'gold', 'blue', 'purple', 'rose', 'orange', 'red', 'gray'));
+        PRAGMA user_version = ${schemaVersion};`));
     } else if (version !== schemaVersion) {
       throw new Error('Unsupported ledger version');
     }
+    await db.withTransactionAsync(async () => {
+      const seeded = await db.getFirstAsync("SELECT value FROM preferences WHERE key = 'defaultCategoriesV1'");
+      if (seeded) return;
+      const existing = await db.getAllAsync<Pick<Category, 'id' | 'label'>>('SELECT id, label FROM categories');
+      const stamp = new Date().toISOString();
+      for (const item of missingDefaultCategories(existing)) {
+        await insertCategory(db, { id: `default-${item.key}`, label: item.label, style: item.style, color: item.color,
+          archived: 0, createdAt: stamp, updatedAt: stamp });
+      }
+      await putPreference(db, 'defaultCategoriesV1', '1');
+    });
     return db;
   } catch (error) {
     await db.closeAsync().catch(() => {});
@@ -92,7 +109,7 @@ function queue<T>(operation: (db: SQLiteDatabase) => Promise<T>): Promise<T> {
 async function read(db: SQLiteDatabase): Promise<LocalRecords> {
   const [expenses, categories, rules, theme, weekStart] = await Promise.all([
     db.getAllAsync<Expense>('SELECT id, amount, merchant, category, date, notes, createdAt, updatedAt FROM expenses ORDER BY date DESC, createdAt DESC, id'),
-    db.getAllAsync<Category>('SELECT id, label, style, archived, createdAt, updatedAt FROM categories ORDER BY label COLLATE NOCASE, id'),
+    db.getAllAsync<Category>('SELECT id, label, style, color, archived, createdAt, updatedAt FROM categories ORDER BY label COLLATE NOCASE, id'),
     db.getAllAsync<BudgetRule>('SELECT effective, "limit", cadence, weekStart FROM budget_rules ORDER BY effective'),
     db.getFirstAsync<{ value: ThemeChoice }>("SELECT value FROM preferences WHERE key = 'theme'"),
     db.getFirstAsync<{ value: WeekStart }>("SELECT value FROM preferences WHERE key = 'weekStart'"),
@@ -165,20 +182,21 @@ const insertExpense = (db: SQLiteDatabase, expense: Expense) => db.runAsync(
 export const removeExpense = (id: string) => write(db => db.runAsync('DELETE FROM expenses WHERE id = ?', id));
 
 const insertCategory = (db: SQLiteDatabase, category: Category) =>
-  db.runAsync('INSERT INTO categories (id, label, style, archived, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?)',
-    category.id, category.label, category.style, category.archived, category.createdAt, category.updatedAt);
+  db.runAsync('INSERT INTO categories (id, label, style, color, archived, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    category.id, category.label, category.style, category.color ?? null, category.archived, category.createdAt, category.updatedAt);
 
-export const storeCategory = (label: string, id?: string) => write(async db => {
+export const storeCategory = (label: string, id?: string, color?: CategoryColor) => write(async db => {
   if (!label.trim() || label.trim().length > 50) throw new Error('Invalid category name');
+  if (color !== undefined && !categoryColors.includes(color)) throw new Error('Invalid category color');
   label = label.trim();
   const stamp = new Date().toISOString();
   if (id) {
-    const { changes } = await db.runAsync('UPDATE categories SET label = ?, updatedAt = ? WHERE id = ?', label, stamp, id);
+    const { changes } = await db.runAsync('UPDATE categories SET label = ?, color = COALESCE(?, color), updatedAt = ? WHERE id = ?', label, color ?? null, stamp, id);
     if (!changes) throw new Error('Category no longer exists');
     return id;
   }
   const count = await db.getFirstAsync<{ count: number }>('SELECT COUNT(*) AS count FROM categories');
-  const category = { id: randomUUID(), label, style: categoryStyles[(count?.count ?? 0) % categoryStyles.length], archived: 0, createdAt: stamp, updatedAt: stamp };
+  const category = { id: randomUUID(), label, style: categoryStyles[(count?.count ?? 0) % categoryStyles.length], color: color ?? 'green', archived: 0, createdAt: stamp, updatedAt: stamp };
   await insertCategory(db, category);
   return category.id;
 });

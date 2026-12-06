@@ -3,8 +3,8 @@ import {
 } from 'expo-crypto';
 import { scryptAsync } from '@noble/hashes/scrypt';
 import { bytesToHex, hexToBytes, utf8ToBytes } from '@noble/hashes/utils';
-import { cadenceRange, categoryStyles, dayAfter, previousDay, validDate, type BudgetRule, type Category,
-  type CategoryStyle, type Expense } from './model';
+import { cadenceRange, categoryColors, categoryStyles, dayAfter, previousDay, validDate, type BudgetRule, type Category,
+  type CategoryColor, type CategoryStyle, type Expense } from './model';
 import { schemaVersion, validAmount, type LocalRecords } from './repository';
 
 const format = 'budget-tracking-local';
@@ -40,12 +40,13 @@ function validateRecords(value: unknown): LocalRecords {
   const expenseIds = new Set<string>();
   const checkedCategories = categories.map((item: unknown): Category => {
     if (!isObject(item)) throw invalid();
-    const { id, label, style, archived, createdAt, updatedAt } = item;
+    const { id, label, style, color, archived, createdAt, updatedAt } = item;
     if (!text(id, 100) || categoryIds.has(id) || !text(label, 50) || typeof style !== 'string' ||
       !categoryStyles.includes(style as CategoryStyle) || (archived !== 0 && archived !== 1) ||
-      !timestamp(createdAt) || !timestamp(updatedAt)) throw invalid();
+      !timestamp(createdAt) || !timestamp(updatedAt) ||
+      (color != null && !categoryColors.includes(color as CategoryColor))) throw invalid();
     categoryIds.add(id);
-    return { id, label, style: style as CategoryStyle, archived, createdAt, updatedAt };
+    return { id, label, style: style as CategoryStyle, color: (color ?? null) as CategoryColor | null, archived, createdAt, updatedAt };
   });
 
   let sum = 0;
@@ -115,7 +116,7 @@ export async function decryptBackup(file: string, password: string) {
     const { payload, checksum } = JSON.parse(new TextDecoder().decode(bytes));
     if (typeof payload !== 'string' || checksum !== await digestStringAsync(CryptoDigestAlgorithm.SHA256, payload)) throw invalid();
     const snapshot = JSON.parse(payload);
-    if (snapshot.schemaVersion !== schemaVersion || snapshot.currency !== 'PHP' || !timestamp(snapshot.createdAt)) throw invalid();
+    if (![1, schemaVersion].includes(snapshot.schemaVersion) || snapshot.currency !== 'PHP' || !timestamp(snapshot.createdAt)) throw invalid();
     return { createdAt: snapshot.createdAt as string, records: validateRecords(snapshot.records) };
   } catch {
     throw invalid();

@@ -1,8 +1,10 @@
 export const categoryStyles = ['other', 'groceries', 'dining', 'transport', 'home'] as const;
 export type CategoryStyle = typeof categoryStyles[number];
 export type CategoryKey = string;
+export const categoryColors = ['green', 'leaf', 'mint', 'gold', 'blue', 'purple', 'rose', 'orange', 'red', 'gray'] as const;
+export type CategoryColor = typeof categoryColors[number];
 type RecordDates = { createdAt: string; updatedAt: string };
-export type Category = RecordDates & { id: CategoryKey; label: string; style: CategoryStyle; archived: number };
+export type Category = RecordDates & { id: CategoryKey; label: string; style: CategoryStyle; color?: CategoryColor | null; archived: number };
 export type Expense = RecordDates & { id: string; amount: number; merchant: string; category: CategoryKey; date: string; notes: string };
 export type DraftExpense = Omit<Expense, 'id' | 'date' | keyof RecordDates>;
 export type DateRange = { start: string; end: string };

@@ -5,8 +5,10 @@ import { dateText, money, sumCategories, type CategoryKey, type Expense } from '
 import { useLedger } from '../local/ledger';
 import { spendingAxisMaximum, spendingSeries, type DateRange } from '../local/spendingSeries';
 import { useTheme } from '../theme/ThemeProvider';
+import { categoryAppearance } from '../theme/categoryColors';
 import { radius, space, type } from '../theme/tokens';
 import { ProgressRingTrack, progressRing } from './TrackerWidgets';
+import { categoryIconName } from './categoryIcons';
 import { Action, AppText, Divider, Icon, Surface, styles } from './ui';
 
 const chartHeight = 112;
@@ -133,8 +135,8 @@ function CategoryRing({ slices, diameter, children }: {
     <Svg style={StyleSheet.absoluteFill} width={diameter} height={diameter} viewBox={`0 0 ${size} ${size}`}
       accessible={false} importantForAccessibility="no-hide-descendants">
         <Defs>{slices.map(({ key }) => <LinearGradient key={key} id={`${gradient}-${key}`} x1="5%" y1="10%" x2="100%" y2="100%">
-          <Stop offset="0" stopColor={palette.expenseShares[category(key).style][0]} />
-          <Stop offset="1" stopColor={palette.expenseShares[category(key).style][0]} stopOpacity={0.84} />
+          <Stop offset="0" stopColor={categoryAppearance(category(key), palette).fill} />
+          <Stop offset="1" stopColor={categoryAppearance(category(key), palette).fill} stopOpacity={0.84} />
         </LinearGradient>)}</Defs>
         <ProgressRingTrack />
       {slices.map(({ key, share, offset }) => {
@@ -160,7 +162,7 @@ function CategoryRing({ slices, diameter, children }: {
       return <View key={key} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
         style={{ position: 'absolute', left: diameter / 2 + Math.cos(angle) * distance - iconSize / 2,
           top: diameter / 2 + Math.sin(angle) * distance - iconSize / 2 }}>
-        <Icon name="tag" color={palette.expenseShares[category(key).style][1]} size={iconSize} />
+        <Icon name={categoryIconName(category(key).label)} color={categoryAppearance(category(key), palette).onFill} size={iconSize} />
       </View>;
     })}
     {children}
@@ -199,7 +201,7 @@ export function ExpenseCategoryCard({ expenses, periodControl }: { expenses: Exp
       <View style={[local.categoryLegend, sideBySide ? styles.flex : local.categoryLegendBelow]}>
         {slices.map(({ key, amount: categoryAmount, share }) => <View key={key} accessible
           accessibilityLabel={category(key).label + ', ' + money(categoryAmount) + ', ' + shareText(share) + ' of spending'} style={styles.inline}>
-          <View style={[local.swatch, { backgroundColor: palette.expenseShares[category(key).style][0] }]} />
+          <View style={[local.swatch, { backgroundColor: categoryAppearance(category(key), palette).fill }]} />
           <AppText variant="supporting" style={{ flexShrink: 1 }}>{category(key).label}</AppText>
         </View>)}
       </View>
@@ -238,7 +240,7 @@ export function CategoryShares({ expenses }: { expenses: Expense[] }) {
             {index > 0 && <Divider />}
             <View accessible accessibilityLabel={`${category(key).label}, ${money(amount)}, ${shareText(share)} of spending`}
               style={[styles.inline, local.categoryRow]}>
-              <View style={[local.swatch, { backgroundColor: palette.expenseShares[category(key).style][0] }]} />
+              <View style={[local.swatch, { backgroundColor: categoryAppearance(category(key), palette).fill }]} />
               <View style={styles.flex}>
                 <AppText variant="supporting">{category(key).label}</AppText>
                 <AppText variant="meta" tone="muted" style={local.categoryValue}>{money(amount)}</AppText>

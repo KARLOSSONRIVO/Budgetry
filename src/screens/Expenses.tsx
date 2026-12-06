@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { Dropdown, type DropdownOption } from '../components/Dropdown';
+import { categoryIconName } from '../components/categoryIcons';
 import { ExpenseCategoryCard, SpendingTrend } from '../components/SpendingCharts';
 import { ExpenseList, PeriodButton } from '../components/TrackerWidgets';
 import { Action, AppText, EmptyState, Icon, Screen, styles } from '../components/ui';
@@ -17,7 +18,7 @@ export default function Expenses() {
   const categoryOptions: DropdownOption<string>[] = [
     { value: 'all', label: 'All categories', icon: 'list' },
     ...categories.filter(item => !item.archived || expenses.some(expense => expense.category === item.id))
-      .map(item => ({ value: item.id, label: item.label, icon: 'tag' as const })),
+      .map(item => ({ value: item.id, label: item.label, icon: categoryIconName(item.label) })),
   ];
   const [selectedStart, setSelectedStart] = useState<string>();
   const [query, setQuery] = useState('');

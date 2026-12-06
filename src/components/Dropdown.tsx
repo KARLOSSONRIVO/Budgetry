@@ -22,6 +22,7 @@ export function Dropdown<T extends string>({ label, options, value, onChoose, co
   const afterClose = useRef<number | undefined>(undefined);
   const [anchor, setAnchor] = useState<Anchor>();
   const [viewport, setViewport] = useState<{ width: number; height: number }>();
+  const [labelWidths, setLabelWidths] = useState<Record<string, number>>({});
   const active = options.find(option => option.value === value) ?? options[0];
   const inline = inlineLabel !== undefined;
   const open = !disabled && anchor?.windowWidth === windowWidth && anchor.windowHeight === windowHeight;
@@ -48,8 +49,11 @@ export function Dropdown<T extends string>({ label, options, value, onChoose, co
   const viewportWidth = viewport?.width ?? windowWidth;
   const viewportHeight = viewport?.height ?? windowHeight;
   const anchorWidth = anchor?.width ?? 0;
-  const minMenuWidth = inline ? 172 * fontScale : compact ? 132 * fontScale : 0;
-  const menuWidth = Math.min(Math.max(anchorWidth, minMenuWidth), viewportWidth - space.sm * 2);
+  const minMenuWidth = compact || inline ? 180 * fontScale : 0;
+  const widestLabel = Math.max(0, ...options.map(option => labelWidths[`${fontScale}:${option.label}`] ?? 0));
+  // Include row padding, a permanent checkmark slot, gaps, and the optional icon.
+  const rowChrome = space.md * 2 + 18 + space.sm + (compact ? 0 : 18 + space.sm) + 2;
+  const menuWidth = Math.min(Math.max(anchorWidth, minMenuWidth, widestLabel + rowChrome), viewportWidth - space.sm * 2);
   const anchorLeft = (anchor?.x ?? 0) + (compact ? anchorWidth - menuWidth : 0);
   const left = Math.max(space.sm, Math.min(anchorLeft, viewportWidth - space.sm - menuWidth));
   const above = (anchor?.y ?? 0) - space.gutter;
@@ -66,6 +70,7 @@ export function Dropdown<T extends string>({ label, options, value, onChoose, co
           [styles.input, styles.inline, compact && local.compactTrigger, { backgroundColor: palette.surface, borderColor: palette.control }]}>
         {!compact && !inline && <Icon name={active.icon} size={19} />}
         <AppText variant={compact ? 'supporting' : 'strong'} tone={compact ? 'accent' : 'ink'}
+          numberOfLines={1} ellipsizeMode="tail"
           style={compact || inline ? local.compactLabel : styles.flex}>{inlineLabel ?? active.label}</AppText>
         <Icon name={open ? 'chevron-up' : 'chevron-down'} size={18} color={palette.muted} />
       </Action>
@@ -75,6 +80,15 @@ export function Dropdown<T extends string>({ label, options, value, onChoose, co
           setViewport({ width, height });
         }}>
           <Action accessibilityLabel="Close dropdown" onPress={close} style={StyleSheet.absoluteFill} />
+          <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+            style={[local.measurements, { width: viewportWidth - space.sm * 2 }]}>
+            {options.map(option => <AppText key={option.value} numberOfLines={1} style={local.measureLabel}
+              onLayout={event => {
+                const key = `${fontScale}:${option.label}`;
+                const width = Math.ceil(event.nativeEvent.layout.width);
+                setLabelWidths(previous => previous[key] === width ? previous : { ...previous, [key]: width });
+              }}>{option.label}</AppText>)}
+          </View>
           <View accessibilityViewIsModal style={[local.popup, position, {
             left, width: menuWidth, maxHeight: Math.max(space.control, opensBelow ? below : above),
             backgroundColor: palette.surface, borderColor: palette.control,
@@ -88,8 +102,8 @@ export function Dropdown<T extends string>({ label, options, value, onChoose, co
                     onPress={() => select(option.value)}
                     style={[styles.menuRow, selected && { backgroundColor: palette.selected }]}>
                     {!compact && <Icon name={option.icon} size={18} />}
-                    <AppText style={styles.flex} tone={selected ? 'accent' : 'ink'}>{option.label}</AppText>
-                    {selected && <Icon name="check" size={18} />}
+                    <AppText numberOfLines={1} ellipsizeMode="tail" style={styles.flex} tone={selected ? 'accent' : 'ink'}>{option.label}</AppText>
+                    <View style={local.checkSlot}>{selected && <Icon name="check" size={18} />}</View>
                   </Action>
                 </View>;
               })}
@@ -107,5 +121,8 @@ const local = StyleSheet.create({
   compactTrigger: { minWidth: 104, minHeight: space.touch, justifyContent: 'space-between', paddingHorizontal: space.sm, paddingVertical: space.xs },
   compactLabel: { flexShrink: 1, fontWeight: '600' },
   viewport: { flex: 1 },
+  measurements: { position: 'absolute', top: 0, left: 0, opacity: 0 },
+  measureLabel: { alignSelf: 'flex-start' },
+  checkSlot: { width: 18 },
   popup: { position: 'absolute', borderRadius: radius.card, borderWidth: 1, overflow: 'hidden', ...elevation.sheet },
 });

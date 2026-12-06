@@ -2,11 +2,13 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { AccessibilityInfo, Keyboard, StyleSheet, TextInput, View } from 'react-native';
 import { SelectionSheet, Sheet } from '../components/SelectionSheet';
+import { categoryIconName } from '../components/categoryIcons';
 import { CategoryIcon } from '../components/TrackerWidgets';
 import { Action, AppText, Button, EmptyState, Field, Icon, IconButton, Screen, Status, styles } from '../components/ui';
 import { useLedger } from '../local/ledger';
 import { dateText, money, parseAmount, type CategoryKey, type Expense } from '../local/model';
 import { useTheme } from '../theme/ThemeProvider';
+import { categoryAppearance } from '../theme/categoryColors';
 import { radius, space, type } from '../theme/tokens';
 
 type FieldName = 'amount' | 'category' | 'merchant';
@@ -135,7 +137,8 @@ function ExpenseEditor({ id, existing }: { id?: string; existing?: Expense }) {
           </AppText>
         </View>
       </View>}
-    {categoryOpen && <SelectionSheet title="Select a category" items={selectable.map(item => item.id)} selected={category} iconFor={() => 'tag'}
+    {categoryOpen && <SelectionSheet title="Select a category" items={selectable.map(item => item.id)} selected={category} iconFor={key => categoryIconName(findCategory(key).label)}
+      colorFor={key => categoryAppearance(findCategory(key), palette).icon}
       label={key => findCategory(key).label} onSelect={value => { setCategory(value); setErrors(old => ({ ...old, category: undefined })); }}
       onClose={() => setCategoryOpen(false)} />}
     {deleteOpen && <Sheet title="Delete expense?" onClose={() => { if (!busy) setDeleteOpen(false); }}>

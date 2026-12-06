@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { budgetAt, dayAfter, dayMilliseconds, manilaDate, monthPeriod, type Budget, type Category, type DraftExpense,
-  type Expense, type ThemeChoice, type WeekStart } from './model';
+  type CategoryColor, type Expense, type ThemeChoice, type WeekStart } from './model';
 import { archiveCategory, removeExpense, replaceRecords, storeBudget, storeCategory,
   storeExpense, storeTheme, storeWeekStart, type LedgerState, type LocalRecords } from './repository';
 
@@ -44,7 +44,7 @@ function useLocalLedger(initial: LedgerState) {
   const periods = [currentMonth, ...[...months].sort().reverse().map(monthPeriod)];
   const byCategory = new Map(records.categories.map(category => [category.id, category]));
 
-  function category(id: string): Pick<Category, 'label' | 'style'> {
+  function category(id: string): Pick<Category, 'label' | 'style' | 'color'> {
     return byCategory.get(id) ?? { label: 'Unknown category', style: 'other' };
   }
 
@@ -56,7 +56,7 @@ function useLocalLedger(initial: LedgerState) {
     deleteExpense: (id: string) => commit(removeExpense(id)),
     saveBudget: (value: Budget, applyNow: boolean, effective: string) => commit(storeBudget(value, applyNow, effective)),
     setWeekStart: (value: WeekStart) => commit(storeWeekStart(value)),
-    saveCategory: (name: string, id?: string) => commit(storeCategory(name, id)),
+    saveCategory: (name: string, id?: string, color?: CategoryColor) => commit(storeCategory(name, id, color)),
     setCategoryArchived: (id: string, archived: boolean) => commit(archiveCategory(id, archived)),
     saveTheme: (value: ThemeChoice) => commit(storeTheme(value)),
     restore: (candidate: LocalRecords) => commit(replaceRecords(candidate)),

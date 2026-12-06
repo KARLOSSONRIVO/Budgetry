@@ -6,13 +6,24 @@ import {
   type PressableProps, type TextInputProps, type TextProps, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path, Rect } from 'react-native-svg';
 import { useTheme } from '../theme/ThemeProvider';
 import { elevation, radius, space, type } from '../theme/tokens';
 
-export type IconName = React.ComponentProps<typeof Feather>['name'];
+export type IconName = React.ComponentProps<typeof Feather>['name'] | 'utensils' | 'bus';
 
 export function Icon({ name, size = 20, color }: { name: IconName; size?: number; color?: string }) {
   const { palette } = useTheme();
+  if (name === 'utensils' || name === 'bus') return <Svg width={size} height={size} viewBox="0 0 24 24"
+    fill="none" stroke={color ?? palette.accent} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"
+    accessible={false} importantForAccessibility="no-hide-descendants">
+    {name === 'utensils' ? <>
+      <Path d="M4 3v5a3 3 0 0 0 6 0V3M7 3v18M20 21V3c-4 0-5 5-5 9h5" />
+    </> : <>
+      <Rect x={4} y={3} width={16} height={17} rx={3} />
+      <Path d="M4 11h16M12 3v8M7 16h1M16 16h1M7 20v1M17 20v1" />
+    </>}
+  </Svg>;
   return <Feather name={name} size={size} color={color ?? palette.accent} accessible={false} importantForAccessibility="no" />;
 }
 
@@ -139,12 +150,12 @@ export function Field({ label, error, style, ...props }: TextInputProps & { labe
   </View>;
 }
 
-export function MenuRow({ title, detail, icon, onPress, first = false }: {
-  title: string; detail?: string; icon?: IconName; onPress?: () => void; first?: boolean;
+export function MenuRow({ title, detail, icon, iconColor, onPress, first = false }: {
+  title: string; detail?: string; icon?: IconName; iconColor?: string; onPress?: () => void; first?: boolean;
 }) {
   const { palette } = useTheme();
   const content = <>
-    {icon && <Icon name={icon} />}
+    {icon && <Icon name={icon} color={iconColor} />}
     <AppText style={styles.flex}>{title}</AppText>
     {detail && <AppText variant="supporting" tone="muted" style={{ maxWidth: '48%', textAlign: 'right' }}>{detail}</AppText>}
     {onPress && <Icon name="chevron-right" size={16} color={palette.muted} />}

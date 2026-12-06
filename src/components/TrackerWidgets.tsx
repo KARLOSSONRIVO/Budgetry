@@ -5,16 +5,19 @@ import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { dateRangeLabel, dateText, money, type Cadence, type CategoryKey, type Expense, type Period } from '../local/model';
 import { useLedger } from '../local/ledger';
 import { useTheme } from '../theme/ThemeProvider';
+import { categoryAppearance } from '../theme/categoryColors';
 import { radius, space, type } from '../theme/tokens';
 import { Dropdown, type DropdownOption } from './Dropdown';
+import { categoryIconName } from './categoryIcons';
 import { Action, AppText, Button, Divider, Icon, Surface, styles } from './ui';
 
 export function CategoryIcon({ category, size = 42 }: { category: CategoryKey; size?: number }) {
   const { palette } = useTheme();
   const { category: findCategory } = useLedger();
-  const [backgroundColor, color] = palette.category[findCategory(category).style];
+  const item = findCategory(category);
+  const { background: backgroundColor, icon: color } = categoryAppearance(item, palette);
   return <View style={{ width: size, height: size, borderRadius: Math.round(size / 3), backgroundColor, alignItems: 'center', justifyContent: 'center' }}>
-    <Icon name="tag" color={color} size={size >= 40 ? 19 : 15} />
+    <Icon name={categoryIconName(item.label)} color={color} size={size >= 40 ? 19 : 15} />
   </View>;
 }
 
@@ -157,7 +160,7 @@ export function CategoryProgress({ category, amount, spending }: {
       </View>
     </View>
     <View style={{ height: 6, borderRadius: radius.round, backgroundColor: palette.track }} accessibilityElementsHidden importantForAccessibility="no">
-      <View style={{ width: `${spending > 0 ? amount / spending * 100 : 0}%`, height: 6, borderRadius: radius.round, backgroundColor: palette.accent }} />
+      <View style={{ width: `${spending > 0 ? amount / spending * 100 : 0}%`, height: 6, borderRadius: radius.round, backgroundColor: categoryAppearance(findCategory(category), palette).fill }} />
     </View>
   </View>;
 }

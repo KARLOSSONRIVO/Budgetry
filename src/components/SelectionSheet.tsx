@@ -57,15 +57,16 @@ export function Sheet({ title, children, footer, onClose }: {
   );
 }
 
-export function SelectionSheet<T extends string>({ title, items, selected, label, iconFor, onSelect, onClose }: {
+export function SelectionSheet<T extends string>({ title, items, selected, label, iconFor, colorFor, onSelect, onClose }: {
   title: string; items: readonly T[]; selected?: T; label: (value: T) => string; onSelect: (item: T) => void; onClose: () => void;
   iconFor?: (item: T) => IconName;
+  colorFor?: (item: T) => string;
 }) {
   return <Sheet title={title} onClose={onClose}>
     {items.map((item, index) => <View key={item}>
       {index > 0 && <Divider />}
       <Action accessibilityState={{ selected: item === selected }} style={styles.menuRow} onPress={() => { onSelect(item); onClose(); }}>
-        {iconFor && <Icon name={iconFor(item)} />}
+        {iconFor && <Icon name={iconFor(item)} color={colorFor?.(item)} />}
         <AppText style={styles.flex}>{label(item)}</AppText>
         {item === selected && <Icon name="check" />}
       </Action>
