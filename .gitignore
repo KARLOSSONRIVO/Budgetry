@@ -18,3 +18,4 @@ credentials.json
 *.p8
 *.mobileprovision
 RELEASES.md
+docs/

@@ -10,6 +10,7 @@
     "ios": "expo start --ios",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+    "test": "node --test tests/*.test.mjs",
     "release:check": "node scripts/version.mjs check",
     "release:version": "node scripts/version.mjs"
   },

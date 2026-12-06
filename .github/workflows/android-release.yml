@@ -1,35 +1,69 @@
-name: Android release
+name: Android CI/CD
 
 on:
   push:
-    tags:
-      - 'v*.*.*'
+    branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-release-${{ github.ref }}
+  group: android-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  CI: '1'
+  EXPO_NO_TELEMETRY: '1'
+
 jobs:
-  build:
+  checks:
+    name: Test app
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    env:
-      CI: '1'
-      EXPO_NO_TELEMETRY: '1'
-      RELEASE_TAG: ${{ github.ref_name }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify release version and tag
-        run: |
-          test "$GITHUB_REF_TYPE" = tag || { echo 'Select a version tag in Run workflow.'; exit 1; }
-          node scripts/version.mjs check "$RELEASE_TAG"
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Check version files
+        run: pnpm release:check
+      - name: Type check
+        run: pnpm typecheck
+      - name: Lint
+        run: pnpm lint
+      - name: Run automated tests
+        run: pnpm test
+      - name: Verify Android JavaScript bundle
+        run: pnpm exec expo export --platform android --no-bytecode --max-workers 2 --output-dir .qa/ci-export
+
+  release:
+    name: Build and publish Android
+    needs: checks
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # All tags are needed to allocate a version and recognize retries.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare automatic release version
+        id: version
+        run: node scripts/auto-release.mjs
       - name: Verify signing secrets
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -42,23 +76,23 @@ jobs:
       - uses: pnpm/action-setup@v4
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Check source
-        run: |
-          pnpm typecheck
-          pnpm lint
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
         with:
-          # The legacy `tools` package in v3's defaults is no longer available.
+          # The legacy tools package in v3's defaults is no longer available.
           packages: 'platform-tools'
       - name: Generate native Android project
         run: |
           pnpm exec expo prebuild --platform android --no-install --template expo-template-bare-minimum@56.0.38
           printf '\napply from: rootProject.file("../scripts/android-signing.gradle")\n' >> android/app/build.gradle
-      - name: Build signed APK
+      - name: Verify generated release version
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: node scripts/version.mjs check "$RELEASE_TAG"
+      - name: Test native project and build signed APK
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           BUDGETRY_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -69,8 +103,10 @@ jobs:
           chmod 600 "$BUDGETRY_KEYSTORE_PATH"
           cd android
           chmod +x gradlew
-          ./gradlew :app:assembleRelease --no-daemon
+          ./gradlew :app:testReleaseUnitTest :app:assembleRelease --no-daemon
       - name: Prepare download and checksum
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
           mkdir -p release-artifacts
           cp android/app/build/outputs/apk/release/app-release.apk "release-artifacts/Budgetry-$RELEASE_TAG-android.apk"
@@ -78,34 +114,47 @@ jobs:
           sha256sum "Budgetry-$RELEASE_TAG-android.apk" > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Budgetry-${{ github.ref_name }}-android
+          name: Budgetry-${{ steps.version.outputs.tag }}-android
           path: release-artifacts/
           if-no-files-found: error
-
-  publish:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      RELEASE_TAG: ${{ github.ref_name }}
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: Budgetry-${{ github.ref_name }}-android
-          path: release-artifacts
-      - name: Publish GitHub release
+      - name: Tag tested version and publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          EXISTING_TAG: ${{ steps.version.outputs.existing }}
+          MAKE_LATEST: ${{ steps.version.outputs.latest }}
         run: |
-          cat > notes.md <<'NOTES'
-          Download the Android APK below and open it on your phone. Allow installation from your browser or file manager when Android asks.
+          if [[ "$EXISTING_TAG" != true ]]; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            # Tag a child commit with the exact version files used for the APK.
+            # main stays unchanged, so normal pushes never need a version-bump pull.
+            git add package.json app.json
+            git commit --allow-empty -m "Release $RELEASE_TAG" -m "Source-Commit: $GITHUB_SHA"
+            git tag -a "$RELEASE_TAG" -m "Budgetry $RELEASE_TAG" -m "Source-Commit: $GITHUB_SHA"
+            git push origin "refs/tags/$RELEASE_TAG"
+          fi
+
+          gh release list --limit 1000 --json tagName,isDraft > "$RUNNER_TEMP/releases.json"
+          state=$(node -e 'const fs = require("node:fs"); const releases = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); const release = releases.find(item => item.tagName === process.env.RELEASE_TAG); console.log(!release ? "missing" : release.isDraft ? "draft" : "published");' "$RUNNER_TEMP/releases.json")
+          if [[ "$state" == published ]]; then
+            echo "$RELEASE_TAG is already published; leaving its assets unchanged."
+            exit 0
+          fi
+
+          cat > "$RUNNER_TEMP/release-notes.md" <<NOTES
+          Download Budgetry-$RELEASE_TAG-android.apk below and open it on your phone. Allow installation from your browser or file manager when Android asks.
 
           Install future Budgetry updates over the existing app to keep your local records. SHA256SUMS.txt contains the APK checksum.
 
-          iOS distribution through TestFlight or registered-device signing requires Apple setup. An iOS download is pending.
+          Built automatically from source commit $GITHUB_SHA after app checks and the Android build passed.
           NOTES
-          prerelease=()
-          if [[ "$RELEASE_TAG" == v0.* ]]; then prerelease=(--prerelease); fi
-          gh release create "$RELEASE_TAG" release-artifacts/* \
-            --verify-tag --title "Budgetry $RELEASE_TAG" --notes-file notes.md "${prerelease[@]}"
+          if [[ "$state" == missing ]]; then
+            gh release create "$RELEASE_TAG" release-artifacts/* \
+              --draft --verify-tag --title "Budgetry $RELEASE_TAG" --notes-file "$RUNNER_TEMP/release-notes.md"
+          else
+            gh release upload "$RELEASE_TAG" release-artifacts/* --clobber
+          fi
+          # Publish only after both the APK and checksum have uploaded successfully.
+          gh release edit "$RELEASE_TAG" --draft=false --prerelease=false --latest="$MAKE_LATEST"
