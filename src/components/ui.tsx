@@ -118,7 +118,7 @@ export function Screen({ title, subtitle, children, subroute = false, form = fal
   return (
     <SafeAreaView edges={subroute ? ['top', 'right', 'bottom', 'left'] : ['top', 'right', 'left']} style={[styles.flex, { backgroundColor: palette.background }]}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' && form ? 'padding' : undefined}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{
+        <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{
           alignItems: 'center', paddingHorizontal: padding, paddingTop: space.lg,
           paddingBottom: subroute ? space.xl : space.lg + (fontScale > 1.6 ? 102 : 84) + space.xs + insets.bottom,
         }}>

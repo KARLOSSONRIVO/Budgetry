@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Dropdown } from '../components/Dropdown';
 import { ReportDateSheet, type ReportDates } from '../components/ReportDateSheet';
+import { SavingsHistoryCard } from '../components/SavingsHistoryCard';
 import { CategoryShares, SpendingTrend } from '../components/SpendingCharts';
 import { PeriodButton } from '../components/TrackerWidgets';
 import { Action, AppText, Divider, Icon, Screen, Surface, styles } from '../components/ui';
@@ -56,7 +57,9 @@ export default function Reports() {
     setMode('Custom');
   }
 
-  return <Screen title="Reports">
+  return <Screen title="Reports" subtitle="Your spending and savings, together.">
+    <SavingsHistoryCard onSelect={range => { setCustom(range); setMode('Custom'); }}
+      selected={mode === 'Custom' ? custom : undefined} onSetBudget={() => router.push('/budget-edit')} />
     <View style={wide ? local.wideCards : local.cardStack}>
       <View style={wide && styles.flex}>
         <SpendingTrend expenses={periodExpenses} range={dates} summary={<>

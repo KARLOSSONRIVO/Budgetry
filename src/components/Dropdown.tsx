@@ -93,7 +93,7 @@ export function Dropdown<T extends string>({ label, options, value, onChoose, co
             left, width: menuWidth, maxHeight: Math.max(space.control, opensBelow ? below : above),
             backgroundColor: palette.surface, borderColor: palette.control,
           }]}>
-            <ScrollView bounces={false} keyboardShouldPersistTaps="handled">
+            <ScrollView showsVerticalScrollIndicator={false} bounces={false} keyboardShouldPersistTaps="handled">
               {options.map((option, index) => {
                 const selected = option.value === value;
                 return <View key={option.value}>

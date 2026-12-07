@@ -49,7 +49,7 @@ export function Sheet({ title, children, footer, onClose }: {
             </View>
             <IconButton name="x" label="Close sheet" onPress={onClose} />
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{ gap: space.xs }}>{children}</ScrollView>
+          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{ gap: space.xs }}>{children}</ScrollView>
           {footer}
         </Animated.View>
       </View>
