@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LedgerLoading } from '../src/components/LedgerLoading';
+import { ToastProvider } from '../src/components/Toast';
 import { EmptyState, Screen } from '../src/components/ui';
 import { LedgerProvider } from '../src/local/ledger';
 import { loadLedger, type LedgerState } from '../src/local/repository';
@@ -28,7 +29,7 @@ export default function RootLayout() {
 
   return <SafeAreaProvider>
     {records ? <LedgerProvider initial={records}>
-      <ThemeProvider initialChoice={records.theme}><Routes /></ThemeProvider>
+      <ThemeProvider initialChoice={records.theme}><ToastProvider><Routes /></ToastProvider></ThemeProvider>
     </LedgerProvider> : <ThemeProvider>
       {failed || showLoading ? <Screen title="Budgetry">
         {failed ? <EmptyState icon="alert-circle" title="Records couldn’t load"

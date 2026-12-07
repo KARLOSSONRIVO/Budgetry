@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { SpendingTrend } from '../components/SpendingCharts';
 import { BudgetSummary, CategoryProgress, ExpenseList } from '../components/TrackerWidgets';
-import { Action, AppText, Divider, EmptyState, Screen, Section, Status, Surface, styles } from '../components/ui';
+import { Action, AppText, Divider, EmptyState, Screen, Section, Surface, styles } from '../components/ui';
 import { cadenceRange, dateText, daysIn, inRange, overviewBudget, sumCategories, total, type Cadence } from '../local/model';
 import { useLedger } from '../local/ledger';
 import { space } from '../theme/tokens';
@@ -26,12 +26,7 @@ export default function Overview() {
   const twoColumns = width >= 840 && fontScale <= 1.3;
   return (
     <Screen title={budget || expenses.length ? 'Welcome back' : 'Welcome'} subtitle={dateText(today, { weekday: 'long', month: 'long', day: 'numeric' })} greeting>
-    <View style={{ gap: space.xs }}>
-      <AppText variant="title" accessibilityRole="header">Overview</AppText>
-      <View style={styles.between}>
-        <Status icon="smartphone" style={styles.flex}>Stored on this device</Status>
-      </View>
-    </View>
+    <AppText variant="title" accessibilityRole="header">Overview</AppText>
     <View style={{ flexDirection: twoColumns ? 'row' : 'column', alignItems: twoColumns ? 'flex-start' : 'stretch', gap: space.lg }}>
       <View style={twoColumns ? styles.flex : undefined}>
         <BudgetSummary spent={spent} limit={limit} start={period.start} end={period.end} estimated={period.estimated}

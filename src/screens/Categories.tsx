@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { categoryIconName } from '../components/categoryIcons';
+import { useToast } from '../components/Toast';
 import { Action, AppText, Button, EmptyState, Field, Icon, MenuRow, Screen, Section, Status, Surface, styles } from '../components/ui';
 import { useLedger } from '../local/ledger';
 import type { Category, CategoryColor } from '../local/model';
@@ -11,6 +12,7 @@ import { radius, space } from '../theme/tokens';
 
 export default function Categories() {
   const router = useRouter();
+  const showToast = useToast();
   const { palette } = useTheme();
   const { categories, saveCategory, setCategoryArchived } = useLedger();
   const [editor, setEditor] = useState<{ category?: Category }>();
@@ -31,7 +33,7 @@ export default function Categories() {
     setEditor({ category });
   }
 
-  async function change(action: () => Promise<unknown>) {
+  async function change(action: () => Promise<unknown>, title: string, detail = name.trim()) {
     if (running.current) return;
     setBusy(true);
     running.current = true;
@@ -39,6 +41,7 @@ export default function Categories() {
     try {
       await action();
       setEditor(undefined);
+      showToast({ title, detail });
     } catch {
       setError('The category couldn’t be saved. Try again.');
     } finally {
@@ -73,10 +76,11 @@ export default function Categories() {
       {error !== '' && <Status icon="alert-circle" error>{error}</Status>}
       <Button label={busy ? 'Saving…' : 'Save category'} disabled={busy} onPress={() => {
         if (!name.trim()) { setError('Enter a category name.'); return; }
-        void change(() => saveCategory(name, editing?.id, color));
+        void change(() => saveCategory(name, editing?.id, color), editing ? 'Category updated' : 'Category saved');
       }} />
       {editing && <Button kind="secondary" label={editing.archived ? 'Reactivate category' : 'Archive category'} disabled={busy}
-        onPress={() => change(() => setCategoryArchived(editing.id, !editing.archived))} />}
+        onPress={() => change(() => setCategoryArchived(editing.id, !editing.archived),
+          editing.archived ? 'Category reactivated' : 'Category archived', editing.label)} />}
       {editing && !editing.archived && <Status icon="info">Archived categories stay on past expenses.</Status>}
       <Button kind="secondary" label="Cancel" disabled={busy} onPress={() => setEditor(undefined)} />
     </Section> : <>

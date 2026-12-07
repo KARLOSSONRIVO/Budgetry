@@ -4,6 +4,7 @@ export const brand = { green: '#1B8366', leaf: '#57C478', yellow: '#FFDD0E', gol
 
 export const light = {
   background: '#F4F7F4', surface: '#FFFFFF', raised: '#ECF4EF', field: '#EEF3EF',
+  toastSurface: '#FFFFFF', toastMaterial: 'rgba(255,255,255,0.87)',
   line: '#DFE8E1', control: '#C5D3CA', ink: '#13261E', muted: '#4E655A',
   action: '#12634D', onAction: '#FFFFFF', accent: '#166C53', selected: '#DDEFE5',
   nav: 'rgba(255,255,255,0.97)', scrim: 'rgba(12,27,20,0.48)',
@@ -19,6 +20,7 @@ export type Palette = typeof light;
 
 export const dark: Palette = {
   background: '#000000', surface: '#141414', raised: '#1C1C1C', field: '#1C1C1C',
+  toastSurface: '#2B2E2C', toastMaterial: 'rgba(43,46,44,0.88)',
   line: '#292929', control: '#696969', ink: '#F5F5F5', muted: '#B3B3B3',
   action: brand.leaf, onAction: '#111111', accent: brand.leaf, selected: '#252525',
   nav: '#141414', scrim: 'rgba(0,0,0,0.65)',

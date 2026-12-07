@@ -25,7 +25,13 @@
       }
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Budgetry to automatically add your current place to new expenses."
+        }
+      ]
     ]
   }
 }

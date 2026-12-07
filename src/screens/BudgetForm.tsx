@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Keyboard, StyleSheet, TextInput, View } from 'react-native';
 import { Dropdown, type DropdownOption } from '../components/Dropdown';
+import { useToast } from '../components/Toast';
 import { AppText, Button, Divider, Screen, Section, Status, Surface, styles } from '../components/ui';
 import { useLedger } from '../local/ledger';
 import { cadenceRange, dateText, money, overviewBudget, parseAmount, type Cadence } from '../local/model';
@@ -21,6 +22,7 @@ const budgetAmount = new Intl.NumberFormat('en-PH', { maximumFractionDigits: 2 }
 
 export default function BudgetForm() {
   const router = useRouter();
+  const showToast = useToast();
   const { palette } = useTheme();
   const { budget, nextBudgetDate, today, weekStart, saveBudget } = useLedger();
   const base = budget?.next ?? budget?.rule;
@@ -48,6 +50,8 @@ export default function BudgetForm() {
       await saveBudget({ limit: value, cadence }, applyNow, effective);
       if (router.canGoBack()) router.back();
       else router.replace('/settings');
+      showToast({ title: budget ? 'Budget updated' : 'Budget saved',
+        detail: `${money(value, true)} · Starts ${effectiveDate}` });
     } catch {
       setFailed(true);
     } finally {

@@ -179,14 +179,17 @@ function ExpenseRow({ item }: { item: Expense }) {
   const compact = (width - 32) / fontScale < 255;
   const { category: findCategory } = useLedger();
   const category = findCategory(item.category).label;
-  const details = `${category} · ${dateText(item.date)}`;
+  const details = `${item.merchant} · ${dateText(item.date)}`;
   return (
-    <Action accessibilityLabel={`${item.merchant}, ${details}, ${money(item.amount, true)}`} accessibilityHint="Opens Edit expense"
+    <Action accessibilityLabel={`${category}, ${details}, ${money(item.amount, true)}`} accessibilityHint="Opens Edit expense"
       onPress={() => router.push({ pathname: '/expense', params: { id: item.id } })} style={widget.expense}>
       <CategoryIcon category={item.category} />
       <View style={[styles.flex, { gap: space.xxs }]}>
-        <AppText variant="strong" numberOfLines={1} ellipsizeMode="tail">{item.merchant}</AppText>
-        <AppText variant="supporting" tone="muted">{details}</AppText>
+        <AppText variant="strong" numberOfLines={1} ellipsizeMode="tail">{category}</AppText>
+        <View style={[styles.inline, { gap: space.xxs }]}>
+          <AppText variant="supporting" tone="muted" numberOfLines={1} ellipsizeMode="tail" style={{ flexShrink: 1 }}>{item.merchant}</AppText>
+          <AppText variant="meta" tone="muted" numberOfLines={1}>· {dateText(item.date)}</AppText>
+        </View>
         {compact && <AppText variant="strong" style={type.figure}>{money(item.amount, true)}</AppText>}
       </View>
       {!compact && <AppText variant="strong" style={{ maxWidth: '45%', textAlign: 'right', fontVariant: ['tabular-nums'] }}>{money(item.amount, true)}</AppText>}

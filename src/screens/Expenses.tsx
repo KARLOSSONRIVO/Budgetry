@@ -54,7 +54,7 @@ export default function Expenses() {
       </AppText>}
     </View>
     {filtered.length > 0 ? <ExpenseList expenses={filtered} /> : matching.length > 0
-      ? <EmptyState icon="search" title="No matching expenses" message="Try a different merchant, note, or category." action="Reset filters" onPress={reset} />
+      ? <EmptyState icon="search" title="No matching expenses" message="Try a different place, note, or category." action="Reset filters" onPress={reset} />
       : <EmptyState icon="list" title="No expenses in this period" message="Add an expense to build your spending history." action="Add expense" onPress={() => router.push('/expense')} />}
     {filtered.length > 0 && <SpendingTrend expenses={filtered} range={period}
       title={hasFilters ? 'Filtered spending over time' : 'Spending over time'} />}
