@@ -100,7 +100,7 @@ function ExpenseEditor({ id, existing }: { id?: string; existing?: Expense }) {
     router.push('/categories');
   }
 
-  return <Screen title={id ? 'Edit expense' : 'Add expense'} subroute form
+  return <Screen title={id ? 'Edit expense' : 'Add expense'} icon={id ? undefined : 'plus'} subroute form
     subtitle={existing && dateText(existing.date, { month: 'long', day: 'numeric', year: 'numeric' })}
     headerAction={existing && !busy && <IconButton name="trash-2" label="Delete expense" danger onPress={() => {
       Keyboard.dismiss();
@@ -143,9 +143,6 @@ function ExpenseEditor({ id, existing }: { id?: string; existing?: Expense }) {
         {failure === 'save' && <Status icon="alert-circle" error>Expense couldn’t be saved. Your entries are still here.</Status>}
         <View style={{ gap: space.xs }}>
           <Button label={busy && !deleteOpen ? 'Saving…' : failure === 'save' ? 'Retry save' : 'Save expense'} icon="check" disabled={busy} onPress={validateAndSave} />
-          <AppText variant="meta" tone="muted" style={styles.centerText}>
-            {id ? 'Saves on this device' : 'Automatically dated when saved · Asia/Manila'}
-          </AppText>
         </View>
       </View>}
     {categoryOpen && <SelectionSheet title="Select a category" items={selectable.map(item => item.id)} selected={category} iconFor={key => categoryIconName(findCategory(key).label)}

@@ -57,7 +57,7 @@ export default function Reports() {
     setMode('Custom');
   }
 
-  return <Screen title="Reports" subtitle="Your spending and savings, together.">
+  return <Screen title="Reports" icon="bar-chart-2">
     <SavingsHistoryCard onSelect={range => { setCustom(range); setMode('Custom'); }}
       selected={mode === 'Custom' ? custom : undefined} onSetBudget={() => router.push('/budget-edit')} />
     <View style={wide ? local.wideCards : local.cardStack}>

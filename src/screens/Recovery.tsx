@@ -141,7 +141,8 @@ export default function Recovery() {
     }, 'The backup couldn’t be restored. Your records are still on this device.');
   }
 
-  return <Screen title={exporting ? 'Export records' : previous ? 'Restore previous records' : 'Restore from file'} subroute form limit={680}>
+  return <Screen title={exporting ? 'Export records' : previous ? 'Restore previous records' : 'Restore from file'}
+    icon={exporting ? 'upload' : previous ? 'rotate-ccw' : 'download'} subroute form limit={680}>
     {restored ? <EmptyState icon="check" title="Backup restored" message="Your restored records are saved on this device."
       action="Done" onPress={back} /> : exporting ? <Section title="Encrypted backup">
       <AppText tone="muted">This backup includes all expenses, categories, budgets, and preferences. Keep the file and its password somewhere private.</AppText>

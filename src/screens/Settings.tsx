@@ -43,7 +43,7 @@ export default function Settings() {
     }
   }
 
-  return <Screen title="Settings" limit={680}>
+  return <Screen title="Settings" icon="settings" limit={680}>
     <Section title="Appearance">
       <Surface style={{ gap: space.sm }}>
         <Dropdown label="Appearance" options={themes} value={choice} onChoose={changeTheme} />

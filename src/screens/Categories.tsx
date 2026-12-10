@@ -50,7 +50,7 @@ export default function Categories() {
     }
   }
 
-  return <Screen title="Categories" subroute form limit={680}>
+  return <Screen title="Categories" icon="tag" subroute form limit={680}>
     {editor ? <Section title={editing ? 'Edit category' : 'New category'} trailing={<View style={[local.preview, { backgroundColor: preview.background }]}>
       <Icon name={categoryIconName(name)} color={preview.icon} size={24} />
     </View>}>

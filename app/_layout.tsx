@@ -51,6 +51,7 @@ function Routes() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.background }, animation: reducedMotion ? 'none' : 'default' }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="expense" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="expense-history" />
       <Stack.Screen name="budget-edit" />
       <Stack.Screen name="categories" />
       <Stack.Screen name="recovery" />

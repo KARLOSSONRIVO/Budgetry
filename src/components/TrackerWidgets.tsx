@@ -172,7 +172,7 @@ export function ExpenseList({ expenses }: { expenses: Expense[] }) {
   </View>)}</Surface>;
 }
 
-function ExpenseRow({ item }: { item: Expense }) {
+export function ExpenseRow({ item }: { item: Expense }) {
   const { palette } = useTheme();
   const router = useRouter();
   const { width, fontScale } = useWindowDimensions();

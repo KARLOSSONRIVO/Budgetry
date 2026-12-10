@@ -106,8 +106,8 @@ export function Status({ icon, children, error = false, style }: { icon: IconNam
   </View>;
 }
 
-export function Screen({ title, subtitle, children, subroute = false, form = false, limit, greeting = false, headerAction }: {
-  title: string; subtitle?: string; children: ReactNode; subroute?: boolean; form?: boolean; limit?: number; greeting?: boolean; headerAction?: ReactNode;
+export function Screen({ title, subtitle, children, subroute = false, form = false, limit, icon, greeting = false, headerAction }: {
+  title: string; subtitle?: string; children: ReactNode; subroute?: boolean; form?: boolean; limit?: number; icon?: IconName; greeting?: boolean; headerAction?: ReactNode;
 }) {
   const router = useRouter();
   const { palette } = useTheme();
@@ -126,6 +126,7 @@ export function Screen({ title, subtitle, children, subroute = false, form = fal
             <View style={styles.header}>
               {subroute && <IconButton name="arrow-left" label="Back" onPress={canGoBack} />}
               {greeting && <Image source={require('../../assets/icon.png')} accessibilityIgnoresInvertColors style={styles.logo} />}
+              {icon && <Icon name={icon} size={24} />}
               <View style={styles.flex}>
                 <AppText variant="title" accessibilityRole="header">{title}</AppText>
                 {subtitle && <AppText variant="supporting" tone="muted">{subtitle}</AppText>}
