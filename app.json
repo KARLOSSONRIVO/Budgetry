@@ -3,7 +3,7 @@
     "name": "Budgetry",
     "slug": "budget-tracking",
     "scheme": "budgettracking",
-    "version": "0.1.1",
+    "version": "0.1.6",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
@@ -14,11 +14,11 @@
     "ios": {
       "bundleIdentifier": "com.budgettracking.app",
       "supportsTablet": true,
-      "buildNumber": "1001"
+      "buildNumber": "1006"
     },
     "android": {
       "package": "com.budgettracking.app",
-      "versionCode": 1001,
+      "versionCode": 1006,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#115B47"
