@@ -84,20 +84,21 @@ export default function Reports() {
         </>} />
       </View>
       <View style={wide ? styles.flex : undefined}>
-        <CategoryShares expenses={periodExpenses} />
+        <CategoryShares expenses={periodExpenses}>
+          {elapsedSpent > 0 && elapsed > 0 && <View style={local.pace}>
+            <View style={styles.flex}>
+              <AppText variant="meta" tone="muted">Daily average</AppText>
+              <AppText variant="figure">{money(average)}</AppText>
+              {projecting && <AppText variant="meta" tone="muted">{elapsed} elapsed {elapsed === 1 ? 'day' : 'days'}</AppText>}
+            </View>
+            <View style={[local.paceTrailing, { borderColor: palette.line }]}>
+              <AppText variant="meta" tone="muted">{projecting ? `Projected by ${dateText(dates.end)}` : 'Report length'}</AppText>
+              <AppText variant="figure">{projecting ? money(average * span) : `${span} ${span === 1 ? 'day' : 'days'}`}</AppText>
+            </View>
+          </View>}
+        </CategoryShares>
       </View>
     </View>
-    {elapsedSpent > 0 && elapsed > 0 && <Surface style={local.pace}>
-      <View style={styles.flex}>
-        <AppText variant="meta" tone="muted">Daily average</AppText>
-        <AppText variant="figure">{money(average)}</AppText>
-        {projecting && <AppText variant="meta" tone="muted">{elapsed} elapsed {elapsed === 1 ? 'day' : 'days'}</AppText>}
-      </View>
-      <View style={[local.paceTrailing, { borderColor: palette.line }]}>
-        <AppText variant="meta" tone="muted">{projecting ? `Projected by ${dateText(dates.end)}` : 'Report length'}</AppText>
-        <AppText variant="figure">{projecting ? money(average * span) : `${span} ${span === 1 ? 'day' : 'days'}`}</AppText>
-      </View>
-    </Surface>}
 
     <Surface padded={false}>
       <Action accessibilityLabel="Export records, full backup"

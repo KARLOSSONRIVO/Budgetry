@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
-import { ExpenseCategoryCard, SpendingTrend } from '../components/SpendingCharts';
+import { ExpenseCategoryCard } from '../components/SpendingCharts';
 import { ExpenseList, PeriodButton } from '../components/TrackerWidgets';
 import { Action, AppText, EmptyState, Icon, Screen, styles } from '../components/ui';
 import { inRange } from '../local/model';
@@ -33,6 +33,5 @@ export default function Expenses() {
       {filtered.length > 0 ? <ExpenseList expenses={filtered.slice(0, 5)} />
       : <EmptyState icon="list" title="No expenses in this period" message="Add an expense to build your spending history." action="Add expense" onPress={() => router.push('/expense')} />}
     </View>
-    {filtered.length > 0 && <SpendingTrend expenses={filtered} range={period} title="Spending over time" />}
   </Screen>;
 }

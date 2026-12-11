@@ -7,12 +7,13 @@ import { Action, AppText, Divider, Icon, styles, type IconName } from './ui';
 export type DropdownOption<T extends string> = { value: T; label: string; icon: IconName };
 type Anchor = { x: number; y: number; width: number; height: number; windowWidth: number; windowHeight: number };
 
-export function Dropdown<T extends string>({ label, options, value, onChoose, compact = false, inlineLabel, disabled = false }: {
+export function Dropdown<T extends string>({ label, options, value, onChoose, compact = false, pill = false, inlineLabel, disabled = false }: {
   label: string;
   options: readonly DropdownOption<T>[];
   value: T;
   onChoose: (value: T, origin: Point) => void;
   compact?: boolean;
+  pill?: boolean;
   inlineLabel?: string;
   disabled?: boolean;
 }) {
@@ -67,7 +68,8 @@ export function Dropdown<T extends string>({ label, options, value, onChoose, co
     <View ref={trigger} collapsable={false} style={inline ? styles.flex : compact && local.compact}>
       <Action accessibilityLabel={label + ', ' + (inlineLabel ?? active.label)} accessibilityState={{ expanded: open, disabled }} disabled={disabled}
         onPress={show} style={inline ? [styles.inline, local.inlineTrigger] :
-          [styles.input, styles.inline, compact && local.compactTrigger, { backgroundColor: palette.surface, borderColor: palette.control }]}>
+          [styles.input, styles.inline, compact && local.compactTrigger, pill && local.pillTrigger,
+            { backgroundColor: pill ? palette.field : palette.surface, borderColor: palette.control }]}>
         {!compact && !inline && <Icon name={active.icon} size={19} />}
         <AppText variant={compact ? 'supporting' : 'strong'} tone={compact ? 'accent' : 'ink'}
           numberOfLines={1} ellipsizeMode="tail"
@@ -119,6 +121,7 @@ const local = StyleSheet.create({
   inlineTrigger: { minHeight: space.touch, alignSelf: 'flex-start', maxWidth: '100%' },
   compact: { maxWidth: '56%', flexShrink: 1 },
   compactTrigger: { minWidth: 104, minHeight: space.touch, justifyContent: 'space-between', paddingHorizontal: space.sm, paddingVertical: space.xs },
+  pillTrigger: { borderWidth: 0, borderRadius: radius.round },
   compactLabel: { flexShrink: 1, fontWeight: '600' },
   viewport: { flex: 1 },
   measurements: { position: 'absolute', top: 0, left: 0, opacity: 0 },

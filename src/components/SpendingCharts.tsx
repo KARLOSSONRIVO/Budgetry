@@ -212,7 +212,7 @@ export function ExpenseCategoryCard({ expenses, periodControl }: { expenses: Exp
 export const reportRingDiameter = 176;
 export const reportLegendWidth = 126;
 
-export function CategoryShares({ expenses }: { expenses: Expense[] }) {
+export function CategoryShares({ expenses, children }: { expenses: Expense[]; children?: ReactNode }) {
   const { palette } = useTheme();
   const { category } = useLedger();
   const { fontScale } = useWindowDimensions();
@@ -250,6 +250,7 @@ export function CategoryShares({ expenses }: { expenses: Expense[] }) {
           </View>)}
         </View>
       </View>}
+    {children && <><Divider />{children}</>}
   </Surface>;
 }
 

@@ -34,7 +34,7 @@ test('historical budgets are used instead of the current limit', () => {
   assert.equal(rows.length, 12);
   assert.equal(rows[0].status, 'Overspent');
   assert.equal(rows[0].balance, -2000);
-  assert.equal(rows[1].status, 'Saved');
+  assert.equal(rows[1].status, 'Under budget');
   assert.equal(rows[1].balance, 15000);
   assert.equal(rows[3].status, 'Upcoming');
 });
@@ -89,4 +89,81 @@ test('month navigation includes empty gaps and never introduces scheduled future
   assert.deepEqual(savingsMonths([expense('2026-09-10', 100)], [rule('2027-01-01', 10000)], '2026-12-07'),
     ['2026-12-01', '2026-11-01', '2026-10-01', '2026-09-01']);
   assert.deepEqual(savingsMonths([], [], '2026-12-07'), ['2026-12-01']);
+});
+
+function renderCard(expenses, rules = [], dimensions = { width: 390, fontScale: 1 }) {
+  const states = [], selections = [];
+  let cursor = 0, tree;
+  const components = new Proxy({}, { get: (_, name) => name });
+  const dependencies = name => {
+    if (name === 'react') return {
+      useMemo: calculate => calculate(),
+      useState: initial => {
+        const index = cursor++;
+        if (!(index in states)) states[index] = initial;
+        return [states[index], value => { states[index] = value; }];
+      },
+    };
+    if (name === 'react/jsx-runtime') return require(name);
+    if (name === 'react-native') return { View: 'View', StyleSheet: { create: styles => styles, hairlineWidth: 1 },
+      useWindowDimensions: () => dimensions };
+    if (name === '../local/model') return model;
+    if (name === '../local/savingsHistory') return loaded.exports;
+    if (name === '../local/ledger') return { useLedger: () => ({ expenses, rules, today: '2026-12-11', weekStart: 'Monday' }) };
+    if (name === '../theme/ThemeProvider') return { useTheme: () => ({ palette: {} }) };
+    if (name === '../theme/tokens') return { radius: {}, space: {} };
+    if (name === './ui') return { Action: 'Action', AppText: 'AppText', Button: 'Button', Divider: 'Divider',
+      Icon: 'Icon', Surface: 'Surface', styles: {} };
+    return components;
+  };
+  const output = ts.transpileModule(readFileSync('src/components/SavingsHistoryCard.tsx', 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+  }).outputText;
+  const card = { exports: {} };
+  new Function('require', 'exports', output)(dependencies, card.exports);
+  const nodes = node => !node || typeof node !== 'object' ? []
+    : [node, ...[node.props?.children].flat(Infinity).flatMap(nodes)];
+  const render = () => { cursor = 0; tree = card.exports.SavingsHistoryCard({ onSelect: range => selections.push(range), onSetBudget: () => {} }); };
+  render();
+  return { selections, render, nodes: () => nodes(tree),
+    text: () => nodes(tree).filter(node => node.type === 'AppText').flatMap(node => [node.props.children].flat(Infinity)),
+    frequency: value => { nodes(tree).find(node => node.type === 'Dropdown' && node.props.label === 'Budget history frequency').props.onChoose(value); render(); } };
+}
+
+test('one recorded week shows its balance once and opens the exact spending range', () => {
+  const card = renderCard([expense('2026-12-10', 1100)], [rule('2026-12-07', 150000, 'Weekly')]);
+  card.frequency('Weekly');
+  assert.equal(card.text().filter(text => text === model.money(148900)).length, 1);
+  assert.ok(card.text().includes(model.money(1100)));
+  assert.ok(card.text().includes(model.money(150000)));
+  assert.ok(card.text().includes('In progress'));
+  assert.ok(!card.nodes().some(node => node.props.accessibilityLabel?.startsWith('Budget balance comparison')));
+  const action = card.nodes().find(node => node.type === 'Action' && node.props.accessibilityLabel?.startsWith('View spending report'));
+  action.props.onPress();
+  assert.deepEqual(card.selections, [{ start: '2026-12-07', end: '2026-12-13' }]);
+});
+
+test('multiple comparable periods retain the completed summary, comparison, and selectable rows', () => {
+  const card = renderCard([expense('2026-11-10', 200000), expense('2026-12-10', 1100)], [rule('2026-11-01', 150000)]);
+  assert.ok(card.text().includes('Net overspent · completed periods'));
+  assert.ok(card.text().includes(model.money(50000)));
+  assert.ok(card.nodes().some(node => node.props.accessibilityLabel?.startsWith('Budget balance comparison')));
+  card.nodes().find(node => node.type === 'Action' && node.props.accessibilityLabel?.startsWith('November,')).props.onPress();
+  assert.deepEqual(card.selections, [{ start: '2026-11-01', end: '2026-11-30' }]);
+});
+
+test('missing budgets remain explicit and one comparable result does not create a comparison', () => {
+  const missing = renderCard([expense('2026-12-10', 1100)], [], { width: 320, fontScale: 1.5 });
+  assert.ok(missing.text().includes('No budget'));
+  assert.ok(missing.text().includes('Not set'));
+  assert.ok(missing.text().includes('—'));
+  const mixed = renderCard([expense('2026-11-10', 1000), expense('2026-12-10', 1100)], [rule('2026-12-01', 150000)]);
+  assert.ok(!mixed.nodes().some(node => node.props.accessibilityLabel?.startsWith('Budget balance comparison')));
+});
+
+test('an empty scope has no spending action and still offers budget setup', () => {
+  const card = renderCard([]);
+  assert.ok(!card.nodes().some(node => node.props.accessibilityLabel?.startsWith('View spending report')));
+  assert.ok(card.text().includes('No expenses recorded in this year.'));
+  assert.ok(card.nodes().some(node => node.type === 'Button' && node.props.label === 'Set budget'));
 });

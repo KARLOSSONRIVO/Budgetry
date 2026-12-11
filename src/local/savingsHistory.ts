@@ -1,7 +1,7 @@
 import { budgetAt, cadenceRange, dateRangeLabel, dateText, dayAfter, daysIn, inRange, monthPeriod,
   previousDay, total, weekRange, type BudgetRule, type Cadence, type DateRange, type Expense, type WeekStart } from './model';
 
-export type SavingsStatus = 'Saved' | 'Overspent' | 'On budget' | 'Budget left' | 'No expenses' | 'No budget' | 'Partial budget' | 'Upcoming';
+export type SavingsStatus = 'Under budget' | 'Overspent' | 'On budget' | 'Budget left' | 'No expenses' | 'No budget' | 'Partial budget' | 'Upcoming';
 export type SavingsRow = DateRange & {
   label: string; tile: string; detail: string; spent: number; limit: number | null;
   balance: number | null; estimated: boolean; status: SavingsStatus; ongoing: boolean;
@@ -70,7 +70,7 @@ export function savingsHistory(expenses: Expense[], rules: BudgetRule[], today: 
     const balance = budget.complete && budget.limit !== null ? budget.limit - spent : null;
     const status: SavingsStatus = range.start > today ? 'Upcoming' : !records.length ? 'No expenses'
       : budget.limit === null ? 'No budget' : !budget.complete ? 'Partial budget'
-      : balance! < 0 ? 'Overspent' : balance === 0 ? 'On budget' : ongoing ? 'Budget left' : 'Saved';
+      : balance! < 0 ? 'Overspent' : balance === 0 ? 'On budget' : ongoing ? 'Budget left' : 'Under budget';
     return { ...range, spent, limit: budget.limit, balance, status, ongoing,
       estimated: budget.estimated };
   });

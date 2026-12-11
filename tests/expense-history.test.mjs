@@ -76,12 +76,13 @@ function screen(file, rows) {
   } };
 }
 
-test('Expenses caps the rendered list but keeps the full period in its chart and opens all history', () => {
+test('Expenses keeps the full period in its category chart, caps history, and omits the trend', () => {
   const rows = Array.from({ length: 8 }, (_, i) => expense(String(i), `2026-12-${String(i + 1).padStart(2, '0')}`));
   const view = screen('src/screens/Expenses.tsx', rows);
   assert.equal(view.find('ExpenseSearch'), undefined);
   assert.deepEqual(view.find('ExpenseList').props.expenses.map(item => item.id), ['7', '6', '5', '4', '3']);
-  assert.equal(view.find('SpendingTrend').props.expenses.length, 8);
+  assert.equal(view.find('ExpenseCategoryCard').props.expenses.length, 8);
+  assert.equal(view.find('SpendingTrend'), undefined);
   view.find('Action').props.onPress();
   assert.deepEqual(view.events, ['/expense-history']);
 });
