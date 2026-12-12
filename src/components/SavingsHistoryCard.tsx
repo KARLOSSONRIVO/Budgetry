@@ -5,20 +5,16 @@ import { useLedger } from '../local/ledger';
 import { savingsHistory, savingsMonths, type SavingsRow } from '../local/savingsHistory';
 import { useTheme } from '../theme/ThemeProvider';
 import { radius, space } from '../theme/tokens';
-import { Dropdown } from './Dropdown';
+import { HistoryFilterSheet, ReportFilterButton } from './ReportFilters';
 import { Action, AppText, Button, Divider, Icon, Surface, styles, type IconName } from './ui';
 
-const cadences = [
-  { value: 'Weekly', label: 'Weekly', icon: 'columns' },
-  { value: 'Monthly', label: 'Monthly', icon: 'calendar' },
-  { value: 'Yearly', label: 'Yearly', icon: 'grid' },
-] as const;
 const hasResult = (row: SavingsRow) => ['Under budget', 'Overspent', 'On budget', 'Budget left'].includes(row.status);
 const resultIcon = (row: SavingsRow): IconName | undefined => row.status === 'Overspent' ? 'alert-triangle'
   : row.ongoing ? 'clock' : row.status === 'Under budget' || row.status === 'On budget' ? undefined : 'minus';
 
-export function SavingsHistoryCard({ onSelect, onSetBudget, selected }: {
-  onSelect: (range: DateRange) => void; onSetBudget: () => void; selected?: DateRange;
+export function SavingsHistoryCard({ onSelect, onSetBudget, selected, filtersOpen, onOpenFilters, onCloseFilters }: {
+  onSelect: (range: DateRange, cadence: Cadence) => void; onSetBudget: () => void; selected?: DateRange;
+  filtersOpen: boolean; onOpenFilters: () => void; onCloseFilters: () => void;
 }) {
   const { palette } = useTheme();
   const { expenses, rules, today, weekStart } = useLedger();
@@ -35,6 +31,8 @@ export function SavingsHistoryCard({ onSelect, onSetBudget, selected }: {
   const completed = rows.filter(row => hasResult(row) && !row.ongoing);
   const ongoing = rows.filter(row => hasResult(row) && row.ongoing);
   const single = rows.length === 1 ? rows[0] : undefined;
+  const canViewReport = single && single.spent > 0 && single.status !== 'Upcoming'
+    && (selected?.start !== single.start || selected.end !== single.end);
   const comparable = rows.filter(hasResult);
   const net = completed.reduce((sum, row) => sum + row.balance!, 0);
   const live = ongoing.reduce((sum, row) => sum + row.balance!, 0);
@@ -44,23 +42,16 @@ export function SavingsHistoryCard({ onSelect, onSetBudget, selected }: {
   const onBudget = completed.filter(row => row.balance === 0).length;
   const summary = [underBudget > 0 && `${underBudget} under budget`, overspent > 0 && `${overspent} overspent`,
     onBudget > 0 && `${onBudget} on budget`, ongoing.length > 0 && `${ongoing.length} ongoing`].filter(Boolean).join(' · ');
-  const options = cadence === 'Weekly' ? months.map(value => ({ value, label: dateText(value, { month: 'long', year: 'numeric' }), icon: 'calendar' as const }))
-    : years.map(value => ({ value, label: value, icon: 'calendar' as const }));
-  const scope = cadence === 'Weekly' ? month : year;
-  const chooseScope = cadence === 'Weekly' ? setMonth : setYear;
+  const scopeLabel = cadence === 'Weekly' ? dateText(month, { month: 'long', year: 'numeric' })
+    : cadence === 'Yearly' ? 'All years' : year;
   const maximum = Math.max(1, ...comparable.map(row => Math.abs(row.balance!)));
   const stacked = fontScale > 1.4 || width < 350;
   const figureTone = figure === null ? 'muted' : figure < 0 ? 'danger' : 'accent';
 
   return <Surface style={local.card}>
-    <View style={styles.between}>
-      <AppText variant="heading" accessibilityRole="header" style={styles.flex}>Budget history</AppText>
-      <Dropdown label="Budget history frequency" options={cadences} value={cadence} onChoose={setCadence} compact pill />
-    </View>
-    {cadence === 'Yearly' ? <AppText variant="strong">All years with data</AppText> : <View style={styles.between}>
-      <Dropdown label={cadence === 'Weekly' ? 'Budget month' : 'Budget year'} options={options}
-        value={scope} onChoose={chooseScope} inlineLabel={options.find(option => option.value === scope)?.label} />
-    </View>}
+    <AppText variant="heading" accessibilityRole="header">Budget history</AppText>
+    <ReportFilterButton label="Budget history filters" value={`${cadence} · ${scopeLabel}`}
+      expanded={filtersOpen} onPress={onOpenFilters} />
     <Divider />
     {single && <View style={[styles.between, stacked && local.stacked]}>
       <AppText variant="strong" style={!stacked && styles.flex}>{single.label}{single.detail !== '' ? ` · ${single.detail}` : ''}</AppText>
@@ -112,7 +103,7 @@ export function SavingsHistoryCard({ onSelect, onSetBudget, selected }: {
         <Divider />
         <Action disabled={disabled} accessibilityState={{ disabled, selected: active }}
           accessibilityLabel={`${row.label}, ${dateRangeLabel(row.start, row.end)}, ${row.status}${result ? ', ' + money(Math.abs(row.balance!)) : ''}, spent ${money(row.spent)}${row.limit === null ? '' : `, ${row.estimated ? 'estimated ' : ''}budget ${money(row.limit)}`}`}
-          accessibilityHint="Shows the spending report for this period" onPress={() => onSelect({ start: row.start, end: row.end })}
+          accessibilityHint="Shows the spending report for this period" onPress={() => onSelect({ start: row.start, end: row.end }, cadence)}
           style={[local.row, stacked && local.stacked, active && { backgroundColor: palette.selected }]}>
           <View style={[local.identity, stacked ? local.stackedIdentity : styles.flex]}>
             <AppText variant="strong">{row.label}</AppText>
@@ -130,16 +121,19 @@ export function SavingsHistoryCard({ onSelect, onSetBudget, selected }: {
     })}</View> : !single && <AppText tone="muted">{cadence === 'Yearly' ? 'Years appear here once you record an expense.'
       : `No expenses recorded in this ${cadence === 'Weekly' ? 'month' : 'year'}.`}</AppText>}
     {!rules.length && <Button label="Set budget" kind="secondary" onPress={onSetBudget} />}
-    {single && <>
+    {canViewReport && <>
       <Divider />
       <Action accessibilityLabel={`View spending report for ${single.label}, ${dateRangeLabel(single.start, single.end)}`}
-        accessibilityHint="Updates the spending report below" disabled={single.status === 'Upcoming'}
-        accessibilityState={{ disabled: single.status === 'Upcoming' }}
-        onPress={() => onSelect({ start: single.start, end: single.end })} style={[styles.between, local.reportAction]}>
+        accessibilityHint="Shows the spending report below"
+        onPress={() => onSelect({ start: single.start, end: single.end }, cadence)} style={[styles.between, local.reportAction]}>
         <AppText variant="strong" tone="accent" style={styles.flex}>View spending report</AppText>
         <Icon name="chevron-right" size={20} />
       </Action>
     </>}
+    {filtersOpen && <HistoryFilterSheet value={{ cadence, month, year }} months={months} years={years}
+      onClose={onCloseFilters} onApply={filters => {
+        setCadence(filters.cadence); setMonth(filters.month); setYear(filters.year); onCloseFilters();
+      }} />}
   </Surface>;
 }
 

@@ -15,16 +15,30 @@ const { savingsHistory, savingsBudget, savingsMonths } = loaded.exports;
 const rule = (effective, limit, cadence = 'Monthly', weekStart = 'Monday') => ({ effective, limit, cadence, weekStart });
 const expense = (date, amount) => ({ date, amount });
 
-test('weekly rows cover the whole month once, including leap days and partial weeks', () => {
+test('weekly rows cover full calendar weeks across month boundaries and leap days', () => {
   for (const month of ['2026-02-01', '2024-02-01', '2026-03-01']) {
     for (const weekStart of ['Monday', 'Sunday']) {
       const rows = savingsHistory([], [rule(month, 10001, 'Monthly', weekStart)], '2026-12-07', weekStart, 'Weekly', month);
-      assert.equal(rows[0].start, month);
-      assert.equal(rows.at(-1).end, model.monthPeriod(month).end);
+      assert.equal(rows[0].start, model.weekRange(month, weekStart).start);
+      assert.equal(rows.at(-1).end, model.weekRange(model.monthPeriod(month).end, weekStart).end);
       rows.slice(1).forEach((row, i) => assert.equal(row.start, model.dayAfter(rows[i].end)));
-      assert.equal(rows.reduce((sum, row) => sum + row.limit, 0), 10001);
+      assert.equal(rows.reduce((sum, row) => sum + row.limit, 0),
+        savingsBudget([rule(month, 10001, 'Monthly', weekStart)], { start: rows[0].start, end: rows.at(-1).end }, 'Weekly').limit);
     }
   }
+});
+
+test('December weeks start November 30 and include spending on both sides of the month boundary', () => {
+  const rows = savingsHistory([expense('2026-11-30', 100), expense('2026-12-01', 200),
+    expense('2026-12-06', 300), expense('2026-12-07', 400)], [rule('2026-11-01', 7000, 'Weekly')],
+  '2026-12-11', 'Monday', 'Weekly', '2026-12-01');
+  assert.equal(rows[0].start, '2026-11-30');
+  assert.equal(rows[0].end, '2026-12-06');
+  assert.equal(rows[0].spent, 600);
+  assert.equal(rows[0].limit, 7000);
+  assert.equal(rows[1].start, '2026-12-07');
+  assert.equal(rows[1].end, '2026-12-13');
+  assert.equal(rows[1].spent, 400);
 });
 
 test('historical budgets are used instead of the current limit', () => {
@@ -77,12 +91,18 @@ test('yearly rows contain only years with expense records and reconcile with mon
   assert.deepEqual(savingsHistory([], rules, '2026-12-07', 'Monday', 'Yearly', '2026-01-01'), []);
 });
 
-test('a weekly start preference change retains contiguous non-overlapping rows', () => {
+test('weekly display follows the selected start immediately, independently of historical budget rules', () => {
   const rules = [rule('2026-01-01', 10000), rule('2026-02-01', 7000, 'Weekly', 'Sunday')];
   const feb = savingsHistory([], rules, '2026-12-07', 'Monday', 'Weekly', '2026-02-01');
-  assert.equal(feb[0].end, '2026-02-07');
+  assert.equal(feb[0].start, '2026-01-26');
+  assert.equal(feb[0].end, '2026-02-01');
   const jan = savingsHistory([], rules, '2026-12-07', 'Sunday', 'Weekly', '2026-01-01');
-  assert.equal(jan[0].end, '2026-01-04');
+  assert.equal(jan[0].start, '2025-12-28');
+  assert.equal(jan[0].end, '2026-01-03');
+  for (const rows of [jan, feb]) {
+    rows.forEach(row => assert.equal(model.daysIn(row.start, row.end), 7));
+    rows.slice(1).forEach((row, i) => assert.equal(row.start, model.dayAfter(rows[i].end)));
+  }
 });
 
 test('month navigation includes empty gaps and never introduces scheduled future months', () => {
@@ -91,9 +111,9 @@ test('month navigation includes empty gaps and never introduces scheduled future
   assert.deepEqual(savingsMonths([], [], '2026-12-07'), ['2026-12-01']);
 });
 
-function renderCard(expenses, rules = [], dimensions = { width: 390, fontScale: 1 }) {
+function renderCard(expenses, rules = [], dimensions = { width: 390, fontScale: 1 }, selected) {
   const states = [], selections = [];
-  let cursor = 0, tree;
+  let cursor = 0, tree, filtersOpen = false;
   const components = new Proxy({}, { get: (_, name) => name });
   const dependencies = name => {
     if (name === 'react') return {
@@ -123,11 +143,18 @@ function renderCard(expenses, rules = [], dimensions = { width: 390, fontScale: 
   new Function('require', 'exports', output)(dependencies, card.exports);
   const nodes = node => !node || typeof node !== 'object' ? []
     : [node, ...[node.props?.children].flat(Infinity).flatMap(nodes)];
-  const render = () => { cursor = 0; tree = card.exports.SavingsHistoryCard({ onSelect: range => selections.push(range), onSetBudget: () => {} }); };
+  const render = () => { cursor = 0; tree = card.exports.SavingsHistoryCard({
+    onSelect: range => selections.push(range), onSetBudget: () => {}, selected, filtersOpen,
+    onOpenFilters: () => { filtersOpen = true; }, onCloseFilters: () => { filtersOpen = false; },
+  }); };
   render();
   return { selections, render, nodes: () => nodes(tree),
     text: () => nodes(tree).filter(node => node.type === 'AppText').flatMap(node => [node.props.children].flat(Infinity)),
-    frequency: value => { nodes(tree).find(node => node.type === 'Dropdown' && node.props.label === 'Budget history frequency').props.onChoose(value); render(); } };
+    frequency: cadence => {
+      nodes(tree).find(node => node.type === 'ReportFilterButton').props.onPress(); render();
+      const sheet = nodes(tree).find(node => node.type === 'HistoryFilterSheet');
+      sheet.props.onApply({ ...sheet.props.value, cadence }); render();
+    } };
 }
 
 test('one recorded week shows its balance once and opens the exact spending range', () => {
@@ -166,4 +193,13 @@ test('an empty scope has no spending action and still offers budget setup', () =
   assert.ok(!card.nodes().some(node => node.props.accessibilityLabel?.startsWith('View spending report')));
   assert.ok(card.text().includes('No expenses recorded in this year.'));
   assert.ok(card.nodes().some(node => node.type === 'Button' && node.props.label === 'Set budget'));
+});
+
+test('an already displayed report and an upcoming period have no redundant spending button', () => {
+  const selected = renderCard([expense('2026-12-10', 1100)], [], undefined,
+    { start: '2026-12-01', end: '2026-12-31' });
+  assert.ok(!selected.nodes().some(node => node.props.accessibilityLabel?.startsWith('View spending report')));
+  const future = renderCard([expense('2026-12-20', 1100)]);
+  future.frequency('Weekly');
+  assert.ok(!future.nodes().some(node => node.props.accessibilityLabel?.startsWith('View spending report')));
 });

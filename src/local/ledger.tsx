@@ -37,7 +37,8 @@ function useLocalLedger(initial: LedgerState) {
   }
 
   const budget = budgetAt(records.rules, today);
-  const weekStart = budget?.rule.weekStart ?? records.weekStart;
+  // Calendar views apply the choice now; assigned budget periods keep their original rules.
+  const weekStart = budget?.next?.weekStart ?? budget?.rule.weekStart ?? records.weekStart;
   const currentMonth = monthPeriod(today);
   const months = new Set(records.expenses.map(expense => expense.date.slice(0, 7) + '-01'));
   months.delete(currentMonth.start);

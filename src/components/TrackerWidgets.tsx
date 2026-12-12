@@ -50,9 +50,9 @@ export function ProgressRingTrack() {
   </>;
 }
 
-export function BudgetSummary({ limit, spent, start, end, cadence, onChooseCadence, estimated, allowance, onSetBudget }: {
+export function BudgetSummary({ limit, spent, start, end, cadence, onChooseCadence, estimated, partialBudget = false, allowance, onSetBudget }: {
   limit: number | null; spent: number; start: string; end: string; cadence: Cadence;
-  onChooseCadence: (cadence: Cadence) => void; onSetBudget: () => void; estimated: boolean; allowance?: { amount: number; days: number };
+  onChooseCadence: (cadence: Cadence) => void; onSetBudget: () => void; estimated: boolean; partialBudget?: boolean; allowance?: { amount: number; days: number };
 }) {
   const { palette } = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -78,9 +78,11 @@ export function BudgetSummary({ limit, spent, start, end, cadence, onChooseCaden
         <AppText variant="strong" style={[styles.flex, { color: palette.heroInk }]}>{dateRangeLabel(start, end)}</AppText>
         <Dropdown compact label="Budget period" options={budgetCadences} value={cadence} onChoose={onChooseCadence} />
       </View>
-      {limit === null ? <View style={{ gap: space.sm }}>
-        <AppText variant="supporting" style={{ color: palette.heroMuted }}>Set a budget to see what you have left for this period.</AppText>
-        <Button label="Set budget" onPress={onSetBudget} />
+      {limit === null || partialBudget ? <View style={{ gap: space.sm }}>
+        <AppText variant="supporting" style={{ color: palette.heroMuted }}>{partialBudget
+          ? 'Budget is missing for part of this period. Remaining balance is unavailable.'
+          : 'Set a budget to see what you have left for this period.'}</AppText>
+        {limit === null && <Button label="Set budget" onPress={onSetBudget} />}
       </View> : <View style={{ alignItems: 'center', gap: space.xs }}>
         {diameter >= 116 && <View style={{ width: diameter, height: diameter, alignItems: 'center', justifyContent: 'center' }}>
           <BudgetRing diameter={diameter} share={share} />
@@ -91,10 +93,10 @@ export function BudgetSummary({ limit, spent, start, end, cadence, onChooseCaden
       <View style={[widget.budgetTotals, { borderColor: palette.line }]}>
         <View style={styles.flex}><BudgetFigure label="Spent" amount={spent} /></View>
         {limit !== null && <View style={[styles.flex, widget.budgetLimit, { borderColor: palette.line }]}>
-          <BudgetFigure label={estimated ? 'Estimated limit' : 'Budget limit'} amount={limit} />
+          <BudgetFigure label={partialBudget ? 'Partial budget' : estimated ? 'Estimated limit' : 'Budget limit'} amount={limit} />
         </View>}
       </View>
-      {allowance && <View style={styles.between}>
+      {allowance && limit !== null && !partialBudget && <View style={styles.between}>
         <AppText variant="supporting" style={[styles.flex, { color: palette.heroMuted }]}>Suggested daily allowance</AppText>
         <AppText variant="strong" accessibilityLabel={`${money(allowance.amount)} per day for ${allowance.days} ${allowance.days === 1 ? 'day' : 'days'}`}
           style={{ color: palette.heroInk, maxWidth: '46%', textAlign: 'right', fontVariant: ['tabular-nums'] }}>{money(allowance.amount)}</AppText>

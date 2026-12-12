@@ -4,7 +4,7 @@ import { Dropdown, type DropdownOption } from '../components/Dropdown';
 import { SelectionSheet, Sheet } from '../components/SelectionSheet';
 import { AppText, Button, MenuRow, Screen, Section, Status, Surface } from '../components/ui';
 import { useLedger } from '../local/ledger';
-import { budgetAt, dateRangeLabel, dateText, money, previousDay, type ThemeChoice } from '../local/model';
+import { budgetAt, dateRangeLabel, money, previousDay, type ThemeChoice } from '../local/model';
 import { useTheme, type Point } from '../theme/ThemeProvider';
 import { space } from '../theme/tokens';
 
@@ -18,13 +18,12 @@ const weekStarts = ['Monday', 'Sunday'] as const;
 export default function Settings() {
   const router = useRouter();
   const { choice, choose } = useTheme();
-  const { budget, nextBudgetDate, hasRecoveryCopy, rules, weekStart, setWeekStart, saveTheme } = useLedger();
+  const { budget, hasRecoveryCopy, rules, weekStart, setWeekStart, saveTheme } = useLedger();
   const [sheet, setSheet] = useState<'week' | 'history' | null>(null);
   const [historyLimit, setHistoryLimit] = useState(12);
   const [themeError, setThemeError] = useState(false);
   const [weekError, setWeekError] = useState(false);
   const themeRequest = useRef(0);
-  const nextBudget = budget?.next;
   const history = [];
   let historical = budget ? budgetAt(rules, previousDay(budget.period.start)) : null;
   while (sheet === 'history' && historical && history.length < historyLimit) {
@@ -61,9 +60,6 @@ export default function Settings() {
         {budget && <MenuRow icon="clock" title="Budget history" onPress={() => setSheet('history')} />}
       </Surface>
       {weekError && <Status icon="alert-circle" error>The start of the week couldn’t be saved. Try again.</Status>}
-      {nextBudget && nextBudgetDate && <AppText variant="supporting" tone="muted">
-        {money(nextBudget.limit)} · {nextBudget.cadence} · {nextBudget.weekStart} week start begins {dateText(nextBudgetDate, { month: 'short', day: 'numeric', year: 'numeric' })}
-      </AppText>}
     </Section>
     <Section title="Data on this device">
       <Surface padded={false}>
@@ -73,7 +69,7 @@ export default function Settings() {
           onPress={() => router.push({ pathname: '/recovery', params: { flow: 'previous' } })} />}
       </Surface>
     </Section>
-    {sheet === 'week' && <SelectionSheet title="Start of the week" items={weekStarts} selected={nextBudget?.weekStart ?? weekStart}
+    {sheet === 'week' && <SelectionSheet title="Start of the week" items={weekStarts} selected={weekStart}
       label={item => item} iconFor={() => 'calendar'} onSelect={value => {
         setWeekError(false);
         setWeekStart(value).catch(() => setWeekError(true));

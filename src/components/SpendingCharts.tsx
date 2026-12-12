@@ -21,11 +21,13 @@ export function SpendingTrend({ expenses, range, title = 'Spending over time', s
   expenses: Expense[]; range: DateRange; title?: string; summary?: ReactNode;
 }) {
   const { palette } = useTheme();
+  const { weekStart } = useLedger();
   const { fontScale } = useWindowDimensions();
   const [plotWidth, setPlotWidth] = useState(0);
   const [showValues, setShowValues] = useState(false);
   const gradient = useId();
-  const { buckets, label } = spendingSeries(expenses, range);
+  const { buckets, label } = spendingSeries(expenses, range, weekStart);
+  const partialWeeks = buckets[0]?.start < range.start || buckets[buckets.length - 1]?.end > range.end;
   const maximum = spendingAxisMaximum(Math.max(0, ...buckets.map(bucket => bucket.amount)));
   const ticks = maximum % 2 === 0 ? [maximum, maximum / 2, 0] : [maximum, 0];
   const inset = type.meta.lineHeight / 2 * fontScale;
@@ -90,6 +92,7 @@ export function SpendingTrend({ expenses, range, title = 'Spending over time', s
           <Icon name={showValues ? 'chevron-up' : 'chevron-down'} size={16} />
         </Action>
         {showValues && <View>
+          {partialWeeks && <AppText variant="meta" tone="muted">Only spending within the selected dates is included.</AppText>}
           {buckets.map(bucket => <View key={bucket.start}>
             <Divider />
             <View style={[styles.between, local.valueRow]}>

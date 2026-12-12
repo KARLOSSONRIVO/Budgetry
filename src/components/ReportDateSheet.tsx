@@ -24,11 +24,20 @@ export function ReportDateSheet({ dates, earliest, today, weekStart, onApply, on
   dates: ReportDates; earliest: string; today: string; weekStart: WeekStart;
   onApply: (dates: ReportDates) => void; onClose: () => void;
 }) {
-  const { palette } = useTheme();
   const first = dates.start < earliest ? earliest : dates.start;
   const [range, setRange] = useState({ start: first, end: dates.end < first ? first : dates.end });
+  return <Sheet title="Custom period" onClose={onClose}
+    footer={<View style={local.footer}><Button label="Apply dates" onPress={() => onApply(range)} /></View>}>
+    <ReportCalendar dates={range} earliest={earliest} today={today} weekStart={weekStart} onChange={setRange} />
+  </Sheet>;
+}
+
+export function ReportCalendar({ dates: range, earliest, today, weekStart, onChange }: {
+  dates: ReportDates; earliest: string; today: string; weekStart: WeekStart; onChange: (dates: ReportDates) => void;
+}) {
+  const { palette } = useTheme();
   const [field, setField] = useState<DateField>('start');
-  const [month, setMonth] = useState(() => monthStart(first));
+  const [month, setMonth] = useState(() => monthStart(range.start));
   const minimum = field === 'start' ? earliest : range.start;
   const { end } = monthPeriod(month);
   const monday = weekStart === 'Monday' ? 1 : 0;
@@ -46,17 +55,12 @@ export function ReportDateSheet({ dates, earliest, today, weekStart, onApply, on
   function choose(date: string) {
     if (date < minimum) return;
     if (field === 'start') {
-      setRange(previous => ({ start: date, end: previous.end < date ? date : previous.end }));
+      onChange({ start: date, end: range.end < date ? date : range.end });
       setField('end');
-    } else setRange(previous => ({ ...previous, end: date }));
+    } else onChange({ ...range, end: date });
   }
 
-  return <Sheet title="Custom period" onClose={onClose} footer={<View style={local.footer}>
-    <AppText variant="meta" tone="muted">
-      {field === 'start' ? `Choose a start date on or after ${dateText(earliest, fullDate)}.` : 'Choose an end date on or after the start date.'}
-    </AppText>
-    <Button label="Apply dates" onPress={() => onApply(range)} />
-  </View>}>
+  return <View style={local.calendar}>
     <View style={styles.inline}>
       {dateFields.map(key => <Action key={key} accessibilityState={{ selected: field === key }}
         accessibilityLabel={`${labels[key]}, ${dateText(range[key], fullDate)}`} onPress={() => show(key)}
@@ -107,10 +111,14 @@ export function ReportDateSheet({ dates, earliest, today, weekStart, onApply, on
           })}
         </View>)}
     </View>
-  </Sheet>;
+    <AppText variant="meta" tone="muted">
+      {field === 'start' ? `Choose a start date on or after ${dateText(earliest, fullDate)}.` : 'Choose an end date on or after the start date.'}
+    </AppText>
+  </View>;
 }
 
 const local = StyleSheet.create({
+  calendar: { gap: space.xs },
   date: { borderWidth: 1, borderRadius: radius.input, paddingHorizontal: space.sm, paddingVertical: space.xs },
   navigate: { width: space.touch, height: space.touch, alignItems: 'center', justifyContent: 'center' },
   grid: { gap: space.xxs },

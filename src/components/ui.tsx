@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useRouter } from 'expo-router';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import {
   Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions,
   type PressableProps, type TextInputProps, type TextProps, type ViewStyle,
@@ -106,8 +106,9 @@ export function Status({ icon, children, error = false, style }: { icon: IconNam
   </View>;
 }
 
-export function Screen({ title, subtitle, children, subroute = false, form = false, limit, icon, greeting = false, headerAction }: {
+export function Screen({ title, subtitle, children, subroute = false, form = false, limit, icon, greeting = false, headerAction, scrollRef }: {
   title: string; subtitle?: string; children: ReactNode; subroute?: boolean; form?: boolean; limit?: number; icon?: IconName; greeting?: boolean; headerAction?: ReactNode;
+  scrollRef?: Ref<ScrollView>;
 }) {
   const router = useRouter();
   const { palette } = useTheme();
@@ -118,7 +119,7 @@ export function Screen({ title, subtitle, children, subroute = false, form = fal
   return (
     <SafeAreaView edges={subroute ? ['top', 'right', 'bottom', 'left'] : ['top', 'right', 'left']} style={[styles.flex, { backgroundColor: palette.background }]}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' && form ? 'padding' : undefined}>
-        <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{
+        <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{
           alignItems: 'center', paddingHorizontal: padding, paddingTop: space.lg,
           paddingBottom: subroute ? space.xl : space.lg + (fontScale > 1.6 ? 102 : 84) + space.xs + insets.bottom,
         }}>

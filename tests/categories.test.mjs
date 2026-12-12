@@ -113,6 +113,45 @@ test('category color persists and an invalid color cannot partially rename a cat
   assert.equal(category.color, 'purple');
 });
 
+test('week-start choices persist immediately as pending rules without rewriting the active budget', async t => {
+  const { db, load, reopen } = harness(t);
+  const repo = load('src/local/repository.ts');
+  const model = load('src/local/model.ts');
+  await repo.loadRecords();
+  const today = model.manilaDate();
+  const period = model.weekRange(today, 'Monday');
+  db.prepare('INSERT INTO budget_rules (effective, "limit", cadence, weekStart) VALUES (?, ?, ?, ?)')
+    .run(period.start, 150000, 'Weekly', 'Monday');
+  await repo.storeWeekStart('Sunday');
+  const records = await reopen().loadRecords();
+  const budget = model.budgetAt(records.rules, today);
+  assert.equal(budget.rule.weekStart, 'Monday');
+  assert.equal(budget.rule.limit, 150000);
+  assert.deepEqual(budget.period, period);
+  assert.equal(budget.next.weekStart, 'Sunday');
+  assert.equal(budget.next.effective, model.dayAfter(period.end));
+  await reopen().storeWeekStart('Monday');
+  const reverted = await reopen().loadRecords();
+  assert.equal(reverted.rules.length, 1);
+  assert.equal(model.budgetAt(reverted.rules, today).next, undefined);
+});
+
+test('changing the week start retains an independently scheduled budget amount', async t => {
+  const { db, load } = harness(t);
+  const repo = load('src/local/repository.ts');
+  const model = load('src/local/model.ts');
+  await repo.loadRecords();
+  const today = model.manilaDate();
+  const period = model.weekRange(today, 'Monday');
+  const insert = db.prepare('INSERT INTO budget_rules (effective, "limit", cadence, weekStart) VALUES (?, ?, ?, ?)');
+  insert.run(period.start, 150000, 'Weekly', 'Monday');
+  insert.run(model.dayAfter(period.end), 200000, 'Weekly', 'Monday');
+  await repo.storeWeekStart('Sunday');
+  const { records } = await repo.storeWeekStart('Monday');
+  assert.equal(model.budgetAt(records.rules, today).next.limit, 200000);
+  assert.equal(model.budgetAt(records.rules, today).next.weekStart, 'Monday');
+});
+
 test('backup and restore preserve category colors and do not repopulate intentionally empty backups', async t => {
   const { load, reopen } = harness(t);
   const repo = load('src/local/repository.ts');

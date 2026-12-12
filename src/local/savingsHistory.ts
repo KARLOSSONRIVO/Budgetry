@@ -1,5 +1,5 @@
 import { budgetAt, cadenceRange, dateRangeLabel, dateText, dayAfter, daysIn, inRange, monthPeriod,
-  previousDay, total, weekRange, type BudgetRule, type Cadence, type DateRange, type Expense, type WeekStart } from './model';
+  total, weekRange, type BudgetRule, type Cadence, type DateRange, type Expense, type WeekStart } from './model';
 
 export type SavingsStatus = 'Under budget' | 'Overspent' | 'On budget' | 'Budget left' | 'No expenses' | 'No budget' | 'Partial budget' | 'Upcoming';
 export type SavingsRow = DateRange & {
@@ -36,17 +36,11 @@ export function savingsHistory(expenses: Expense[], rules: BudgetRule[], today: 
   const ranges: (DateRange & { label: string; tile: string; detail: string })[] = [];
   if (cadence === 'Weekly') {
     const month = monthPeriod(anchor);
-    for (let start = month.start; start <= month.end;) {
-      const assigned = budgetAt(rules, start);
-      const week = weekRange(start, assigned?.rule.weekStart ?? weekStart);
-      let end = week.end < month.end ? week.end : month.end;
-      if (assigned?.next && assigned.next.weekStart !== assigned.rule.weekStart && assigned.next.effective <= end) {
-        end = previousDay(assigned.next.effective);
-      }
-      const partial = start !== week.start || end !== week.end;
+    for (let start = weekRange(month.start, weekStart).start; start <= month.end;) {
+      const { end } = weekRange(start, weekStart);
       const index = ranges.length + 1;
       ranges.push({ start, end, label: `Week ${index}`, tile: String(index).padStart(2, '0'),
-        detail: `${dateRangeLabel(start, end)}${partial ? ' · Partial week' : ''}` });
+        detail: dateRangeLabel(start, end) });
       start = dayAfter(end);
     }
   } else if (cadence === 'Monthly') {
